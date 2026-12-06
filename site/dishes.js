@@ -1,7 +1,7 @@
 // The swipe pool. The game shows 30 of these, picked one by one to learn the most (see nextDish in taste.js).
 // `tags`: the taste items the dish stands for (keys of RATING_GROUPS in taste.js).
 // `ingredients`: the parts a diner may want left out, offered by the "Yes, but…" button. Use plain,
-// general words (cheese, not mozzarella), because they become the diner's "prefers without" list.
+// general words (cheese, not mozzarella), because they go on the diner's "never put this on my plate" list.
 // `wiki`: the English Wikipedia article whose lead photo the card shows (see scripts/dish-photos.mjs).
 // After you change this list, run: node scripts/dish-photos.mjs
 

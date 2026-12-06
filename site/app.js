@@ -10,7 +10,7 @@ import {
   learnRatings,
   neutralRatings,
   nextDish,
-  preferWithout,
+  leftOut,
   swipeSummary,
 } from "./taste.js?v=__V__";
 
@@ -18,9 +18,6 @@ const DIETS = ["none", "vegetarian", "pescatarian", "vegan"];
 const HARD_NO_OPTIONS = [
   "peanuts", "tree nuts", "shellfish", "fish", "dairy", "gluten", "eggs", "soy", "sesame",
   "pork", "beef", "alcohol", "mushrooms", "cilantro", "olives", "offal",
-];
-const PREFER_WITHOUT_OPTIONS = [
-  "cheese", "cream", "onion", "garlic", "chili", "cilantro", "mushrooms", "mayo", "pickles", "olives", "egg",
 ];
 const AVOID_OPTIONS = ["meat", "pork", "beef", "fish", "shellfish", "dairy", "gluten", "fried", "spicy", "raw", "sweet", "eggs"];
 const COURSES = [
@@ -84,7 +81,15 @@ function showView(name) {
 }
 
 function defaultProfile() {
-  return { diet: "none", hard_no: [], prefer_without: [], ratings: neutralRatings(), notes: "" };
+  return { diet: "none", hard_no: [], ratings: neutralRatings(), notes: "" };
+}
+
+// The saved profile. A test build had a second "ask without" list: its items join the hard no list.
+function loadProfile() {
+  const profile = load(KEYS.profile);
+  if (!profile?.prefer_without) return profile;
+  const { prefer_without: without, ...rest } = profile;
+  return { ...rest, hard_no: [...new Set([...(rest.hard_no ?? []), ...without])] };
 }
 
 function renderChips(container, options, selected, onChange) {
@@ -340,12 +345,12 @@ $("but-add").addEventListener("submit", (event) => {
 
 function finishSwipes() {
   closeBut();
-  const base = load(KEYS.profile) ?? defaultProfile();
+  const base = loadProfile() ?? defaultProfile();
   const learned = {
     ...base,
     ratings: learnRatings(votes),
     swipes: swipeSummary(votes),
-    prefer_without: [...new Set([...(base.prefer_without ?? []), ...preferWithout(votes)])],
+    hard_no: [...new Set([...(base.hard_no ?? []), ...leftOut(votes)])],
   };
   openProfile(learned, Object.keys(votes).length);
 }
@@ -371,7 +376,7 @@ let profileDraft;
 
 // draft: a profile to edit instead of the saved one (after the swipe game). learnedFrom: number of swipes.
 function openProfile(draft = null, learnedFrom = 0) {
-  profileDraft = { ...defaultProfile(), ...structuredClone(draft ?? load(KEYS.profile) ?? {}) };
+  profileDraft = { ...defaultProfile(), ...structuredClone(draft ?? loadProfile() ?? {}) };
   // Keep only today's rating items: new ones start at 3, retired ones ("desserts") go away.
   profileDraft.ratings = Object.fromEntries(RATING_KEYS.map((item) => [item, profileDraft.ratings[item] ?? 3]));
 
@@ -398,13 +403,6 @@ function openProfile(draft = null, learnedFrom = 0) {
     (value) => (profileDraft.diet = value),
   );
   chipEditor($("hard-no"), $("hard-no-add"), HARD_NO_OPTIONS, profileDraft.hard_no, (list) => (profileDraft.hard_no = list));
-  chipEditor(
-    $("prefer-without"),
-    $("prefer-without-add"),
-    PREFER_WITHOUT_OPTIONS,
-    profileDraft.prefer_without,
-    (list) => (profileDraft.prefer_without = list),
-  );
 
   $("rating-groups").replaceChildren(
     ...RATING_GROUPS.map((group) =>
@@ -652,7 +650,7 @@ $("go").addEventListener("click", async () => {
     const images = await Promise.all(
       photos.map(async (photo) => ({ mediaType: "image/jpeg", data: await toBase64(photo.blob) })),
     );
-    const profile = { ...load(KEYS.profile), orders: orders() };
+    const profile = { ...loadProfile(), orders: orders() };
     const body = await scanMenu({ apiKey, images, profile, today, model });
     recordSpend(body.usage);
     const result = {
@@ -737,10 +735,9 @@ function sortItems(items) {
 }
 
 function drawResults() {
-  const profile = load(KEYS.profile) ?? {};
+  const profile = loadProfile() ?? {};
   const rules = {
     hardNo: profile.hard_no ?? [],
-    preferWithout: profile.prefer_without ?? [],
     avoid: [...filters.avoid],
     maxPrice: filters.max,
   };

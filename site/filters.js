@@ -38,10 +38,9 @@ export function hiddenReason(item, { hardNo = [], avoid = [], maxPrice = null })
   return null;
 }
 
-// What to tell the waiter, when the change fixes a term the diner still cares about. Else null.
-// preferWithout terms never hide a dish, but the ask still shows ("No cheese" on a pizza).
-export function activeAsk(item, { hardNo = [], avoid = [], preferWithout = [] }) {
+// What to tell the waiter, when the change fixes a term the diner still filters on. Else null.
+export function activeAsk(item, { hardNo = [], avoid = [] }) {
   if (!item.modification) return null;
-  const active = [...hardNo, ...avoid, ...preferWithout].some((term) => removable(item, term));
+  const active = [...hardNo, ...avoid].some((term) => removable(item, term));
   return active ? item.modification.ask : null;
 }

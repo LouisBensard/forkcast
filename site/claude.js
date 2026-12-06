@@ -120,7 +120,7 @@ side, dessert. Be careful with allergen tags (dairy, gluten, nuts, peanuts, soy,
 when the dish usually contains them.
 - score: an integer from 0 to 100 for how well the dish fits this diner. Spread the scores, so the \
 best dishes stand out.
-- modification: when a dish has something from "never eat", "avoid today" or "prefers without", \
+- modification: when a dish has something from "never eat" or "avoid today", \
 check if the kitchen can leave that part out and the dish still works: a topping, a garnish, a \
 side, a sauce, cheese on a pizza or a burger, egg on a ramen. If yes, set modification: ask is \
 what to tell the waiter, short (for example "No mozzarella"), and resolves lists the exact words \
@@ -128,8 +128,7 @@ from the diner's lists that the change fixes. Score the dish as the diner would 
 change. Otherwise modification is null.
 - conflict: a dish that has a "never eat" item that cannot be left out (it is the core of the \
 dish, or it is cooked into the sauce or the dough) gets a score of 0 and a short conflict text \
-that names the problem. Otherwise null. A "prefers without" item that cannot be left out only \
-lowers the score.
+that names the problem. Otherwise null.
 - reason: at most 12 words, for this diner. Name the evidence when you can ("like the carbonara \
 you loved").
 - standout: true only for dishes the menu marks as a signature, house special or chef's pick, or \
@@ -180,7 +179,6 @@ export function ordersText(orders = []) {
 
 export function buildUserText(profile = {}, today = {}) {
   const hardNo = profile.hard_no ?? [];
-  const without = profile.prefer_without ?? [];
   const avoid = today.avoid ?? [];
   const notes = (profile.notes ?? "").trim();
   const mood = (today.mood ?? "").trim();
@@ -189,7 +187,6 @@ export function buildUserText(profile = {}, today = {}) {
     `Diet: ${profile.diet || "none"}`,
     `Never eat (allergies or hard no): ${hardNo.length ? hardNo.join(", ") : "nothing"}`,
   ];
-  if (without.length) parts.push(`Prefers without (not an allergy, ask the kitchen when possible): ${without.join(", ")}`);
   const orders = ordersText(profile.orders);
   if (orders) parts.push("Past orders, newest first:", orders);
   const swipes = profile.swipes;

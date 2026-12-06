@@ -102,13 +102,12 @@ test("dishes carry no printed description or menu section, to keep output short"
   for (const key of ["description", "section", "price_text"]) assert.ok(!itemKeys.includes(key), key);
 });
 
-test("Claude gets 'prefers without' and rated past orders, not unrated ones", () => {
+test("Claude gets rated past orders, not unrated ones", () => {
   const orders = [
     { name: "Cacio e pepe", restaurant: "Luigi", cuisine: "Italian", rating: "love" },
     { name: "Tiramisu", restaurant: "Luigi", cuisine: "Italian", rating: null },
   ];
-  const text = buildUserText({ ...PROFILE, prefer_without: ["cheese"], orders }, TODAY);
-  assert.match(text, /Prefers without \(not an allergy, ask the kitchen when possible\): cheese/);
+  const text = buildUserText({ ...PROFILE, orders }, TODAY);
   assert.match(text, /- Cacio e pepe \(Luigi, Italian\): loved it/);
   assert.doesNotMatch(text, /Tiramisu/);
   assert.equal(ordersText([]), "");

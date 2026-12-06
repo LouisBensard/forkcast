@@ -6,19 +6,18 @@ Snap a restaurant menu. Get what to order, ranked for your taste.
    just OK, or "never tried". **Yes, but…** likes a dish without some of its parts (pizza, no
    cheese). Each card is picked from a pool of 60 to cover the taste items you have not rated yet,
    so 30 cards cover all 52 items. Forkcast turns the swipes into 0–5 ratings for proteins, dishes,
-   five kinds of dessert, cuisines and flavors, plus an "I usually ask without" list, then shows
-   them so you can fix anything and add allergies and hard no's. Claude also gets the dishes by
-   name ("likes pizza margherita, without cheese").
+   five kinds of dessert, cuisines and flavors, and puts what you left out (cheese) on your
+   "never put this on my plate" list. Then it shows it all so you can fix anything and add
+   allergies. Claude also gets the dishes by name ("likes pizza margherita, without cheese").
 2. **Snap the menu.** Up to 4 photos (one per page). Optional: a max price per dish, things to
    avoid today, and your mood ("something light").
 3. **Get the verdict.** Claude reads every dish and scores it for you. You get a one-line
    "order this", your top picks, the dishes you must not miss, and the whole menu ranked.
    Change the budget, the course or today's exclusions and the list updates at once, with no new
    API call. Hidden dishes go to "Filtered out" with the reason, so you never miss one by surprise.
-4. **Ask for it without.** When a hard no, today's exclusion or an "ask without" item can be left
-   out of a dish (cheese on a pizza, egg on a ramen), the dish stays on the list with what to tell
-   the waiter, for example "Order it: No mozzarella". Only dishes where a hard no is core (cheese
-   in cacio e pepe) are hidden. An "ask without" item never hides a dish; it only lowers the score.
+4. **Ask for it without.** When a hard no or today's exclusion can be left out of a dish (cheese on
+   a pizza, egg on a ramen), the dish stays on the list with what to tell the waiter, for example
+   "Order it: No mozzarella". Only dishes where it is core (cheese in cacio e pepe) are hidden.
 5. **Rate what you ate.** Tap "I'll order this" on a dish. Next time you open the app, it asks how
    it was. Rated meals go to Claude first: they are the strongest evidence of your taste, stronger
    than swipes on stock photos.

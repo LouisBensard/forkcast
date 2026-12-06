@@ -33,12 +33,6 @@ test("it shows what to tell the waiter", () => {
   assert.equal(activeAsk(PIZZA, { avoid: ["Dairy "] }), "No mozzarella");
 });
 
-test("a 'prefers without' term shows the ask but never hides the dish", () => {
-  const pizza = { ...PIZZA, modification: { ask: "No mozzarella", resolves: ["cheese"] } };
-  assert.equal(activeAsk(pizza, { preferWithout: ["cheese"] }), "No mozzarella");
-  assert.equal(hiddenReason(RISOTTO, { preferWithout: ["cheese"] }), null);
-});
-
 test("no ask when the diner no longer filters on that term", () => {
   assert.equal(activeAsk(PIZZA, { hardNo: [], avoid: [] }), null);
 });

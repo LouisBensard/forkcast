@@ -85,8 +85,8 @@ export function learnRatings(votes, dishes = DISHES) {
   return ratings;
 }
 
-// Every ingredient the diner asked to leave out, most often first.
-export function preferWithout(votes) {
+// Every ingredient the diner asked to leave out, most often first. They join the hard no list.
+export function leftOut(votes) {
   const counts = {};
   for (const vote of Object.values(votes)) for (const item of vote.without ?? []) counts[item] = (counts[item] ?? 0) + 1;
   return Object.keys(counts).sort((a, b) => counts[b] - counts[a]);

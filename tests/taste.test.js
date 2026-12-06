@@ -9,7 +9,7 @@ import {
   RATING_KEYS,
   learnRatings,
   nextDish,
-  preferWithout,
+  leftOut,
   swipeSummary,
 } from "../site/taste.js";
 
@@ -72,9 +72,9 @@ test("pizza without cheese: pizza is liked, cheesy is not", () => {
   assert.equal(ratings.cheesy, 1);
 });
 
-test("the ingredients left out become 'prefers without', most often first", () => {
+test("the ingredients left out are listed most often first, for the hard no list", () => {
   const votes = { a: { kind: "like", without: ["bacon", "cheese"] }, d: { kind: "like", without: ["cheese"] } };
-  assert.deepEqual(preferWithout(votes), ["cheese", "bacon"]);
+  assert.deepEqual(leftOut(votes), ["cheese", "bacon"]);
 });
 
 test("all taste items are in the learned ratings", () => {
