@@ -88,11 +88,10 @@ export const RESULT_SCHEMA = {
     restaurant: NULLABLE_STRING,
     cuisine: { type: "string" },
     currency: { type: "string" },
-    summary: { type: "string" },
     top_pick_ids: { type: "array", items: { type: "string" } },
     items: { type: "array", items: ITEM_SCHEMA },
   },
-  required: ["restaurant", "cuisine", "currency", "summary", "top_pick_ids", "items"],
+  required: ["restaurant", "cuisine", "currency", "top_pick_ids", "items"],
   additionalProperties: false,
 };
 
@@ -137,12 +136,10 @@ dishes that are unusual for this kind of restaurant and a strong fit.
 Then:
 - top_pick_ids: the ids of the 3 to 5 best dishes for today, best first. Respect today's budget \
 and today's exclusions here.
-- summary: at most 2 short sentences that tell the diner what to order. If a starter or dessert \
-is worth it, say so.
 - currency: the currency symbol of the menu (for example "$", "€", "£"). cuisine: a few words.
 - restaurant: the restaurant name if a photo shows it, else null.
 
-If the photos do not show a menu, return an empty items list and say so in the summary.`;
+If the photos do not show a menu, return an empty items list.`;
 
 export class ScanError extends Error {
   // usage: what the failed call still cost, when the API answered.

@@ -689,7 +689,7 @@ function openResults(result) {
   filters.avoid = new Set(today.avoid ?? []);
 
   $("r-place").textContent = [result.restaurant, result.cuisine].filter(Boolean).join(" · ");
-  $("r-summary").textContent = result.summary;
+  $("filters").open = false;
   $("f-sort").value = filters.sort;
   $("f-max").value = filters.max ?? "";
   renderSegmented($("f-course"), COURSES, filters.course, (value) => {
@@ -767,15 +767,23 @@ function drawResults() {
   $("r-excluded-count").textContent = `(${hidden.length})`;
   $("r-excluded-wrap").hidden = hidden.length === 0;
 
-  const scanned = current.scanned_with ?? {};
-  const changed =
-    (scanned.max_price ?? null) !== filters.max ||
-    [...filters.avoid].sort().join() !== [...(scanned.avoid ?? [])].sort().join();
-  $("r-summary-note").hidden = !changed;
+  $("f-state").textContent = filterState();
+}
+
+// One line for the closed "Sort & filter" box, so active filters are never a surprise.
+function filterState() {
+  const parts = [$("f-sort").selectedOptions[0].textContent];
+  if (filters.course !== "all") parts.push(COURSES.find((course) => course.value === filters.course).label);
+  if (filters.max != null) parts.push(`max ${current.currency ?? ""}${filters.max}`);
+  if (filters.avoid.size) parts.push(`no ${[...filters.avoid].join(", ")}`);
+  return parts.join(" · ");
 }
 
 function emptyNote() {
-  return el("li", { className: "empty", textContent: "Nothing passes these filters. Loosen them above." });
+  const text = current.items.length
+    ? "Nothing passes these filters. Loosen them in Sort & filter."
+    : "No dishes found on these photos. Try a sharper photo of the whole page.";
+  return el("li", { className: "empty", textContent: text });
 }
 
 function scoreLabel(score) {

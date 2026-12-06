@@ -8,7 +8,6 @@
   --accent: #b794ff;
   --accent-ink: #1a0e30;
   --accent-soft: #33225a;
-  --verdict: linear-gradient(135deg, #4c1d95, #7c3aed);
   --great: #6fd39a;
   --great-soft: #173a2a;
   --good: #c3e07a;
@@ -294,10 +293,13 @@ input:focus-visible, textarea:focus-visible, select:focus-visible, button:focus-
 @media (prefers-reduced-motion: reduce) { .spinner { animation: none; } }
 
 /* ---------- results ---------- */
-.verdict { background: var(--verdict); color: #ffffff; border: 0; }
-.verdict h2 { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.08em; opacity: 0.85; }
-.verdict p { margin: 0; font-size: 1.1rem; line-height: 1.4; font-weight: 550; }
-.verdict .hint { color: inherit; opacity: 0.8; font-size: 0.8rem; margin-top: 8px; font-weight: 400; }
+.filters > summary { cursor: pointer; list-style: none; display: flex; align-items: baseline; gap: 8px; }
+.filters > summary::-webkit-details-marker { display: none; }
+.filters > summary strong { white-space: nowrap; }
+.filters > summary::after { content: "▾"; margin-left: auto; color: var(--muted); }
+.filters[open] > summary { margin-bottom: 14px; }
+.filters[open] > summary::after { content: "▴"; }
+.filter-state { color: var(--muted); font-size: 0.85rem; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 .dishes { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
 .dish {

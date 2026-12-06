@@ -2,7 +2,6 @@
  "restaurant": "Sample menu",
  "cuisine": "Italian trattoria",
  "currency": "$",
- "summary": "Get the cacio e pepe and share the burrata to start. If you have room, the olive oil cake is the house signature.",
  "top_pick_ids": [
   "6",
   "2",
