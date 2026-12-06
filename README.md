@@ -97,10 +97,9 @@ phone browser  ──photos + taste profile + your key──▶  api.anthropic.c
 
 ## Deploy
 
-[.github/workflows/pages.yml](.github/workflows/pages.yml) runs the tests on every push to `main`.
-It publishes `site/` to GitHub Pages only when you start it by hand: Actions → Pages → Run
-workflow. It stamps the commit id into asset URLs (`?v=__V__`), so phones never mix cached old
-files with new ones. In the repo settings, set Pages → Source to "GitHub Actions" once.
+Live at **https://louisbensard.com/forkcast/**.
 
-Pages on a private repo needs a paid GitHub plan (Pro or higher). On the free plan, make the repo
-public first. The repo holds no secrets: each user's key stays on their own phone.
+[.github/workflows/pages.yml](.github/workflows/pages.yml) runs the tests and publishes `site/` to
+GitHub Pages on every push to `main`. It stamps the commit id into asset URLs (`?v=__V__`), so
+phones never mix cached old files with new ones. The repo is public and holds no secrets: each
+user's key stays on their own phone.

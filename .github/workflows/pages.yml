@@ -1,5 +1,4 @@
-# Tests on every push. Publishing site/ to GitHub Pages runs only when started by hand
-# (Actions → Pages → Run workflow): Pages on a private repo needs a paid GitHub plan.
+# Runs the tests, then publishes site/ to GitHub Pages, on every push to main.
 # The only build step stamps the commit id into asset URLs (cache busting), so phones never mix
 # cached old files with new ones.
 name: Pages
@@ -30,7 +29,6 @@ jobs:
 
   build:
     needs: test
-    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
