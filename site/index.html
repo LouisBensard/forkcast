@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Forkcast</title>
+  <meta name="description" content="Snap a restaurant menu. Get what to order, ranked for your taste.">
+  <meta name="theme-color" content="#130c21">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-title" content="Forkcast">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css?v=__V__">
+</head>
+<body>
+  <header class="topbar">
+    <button class="brand" id="brand" type="button" aria-label="Forkcast home">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><use href="#fork"/></svg>
+      <span>Forkcast</span>
+    </button>
+    <div class="top-actions">
+      <button class="ghost" id="edit-taste" type="button" hidden>My taste</button>
+      <button class="ghost icon" id="open-settings" type="button" aria-label="Settings">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- 0a. Intro to the swipe game -->
+  <main id="view-intro" class="view intro" hidden>
+    <div class="intro-photos" id="intro-photos" aria-hidden="true"></div>
+    <h1>Let's learn your taste</h1>
+    <p class="lead">Swipe through <span id="intro-count">50</span> dishes. It takes about two minutes.</p>
+    <ul class="intro-rules">
+      <li><span class="rule like">→</span> Swipe right if you would order it</li>
+      <li><span class="rule nope">←</span> Swipe left if it's not for you</li>
+      <li><span class="rule love">↑</span> Swipe up if you love it</li>
+      <li><span class="rule skip">?</span> Tap "Never tried" to skip</li>
+    </ul>
+    <div class="sticky-cta stack">
+      <button class="primary" id="start-swipes" type="button">Start swiping</button>
+      <button class="link" id="skip-swipes" type="button">I'd rather rate by hand</button>
+    </div>
+  </main>
+
+  <!-- 0b. Swipe game -->
+  <main id="view-swipe" class="view swipe" hidden>
+    <div class="swipe-top">
+      <button class="link" id="swipe-undo" type="button">Undo</button>
+      <span class="swipe-count" id="swipe-count"></span>
+      <button class="link" id="swipe-finish" type="button" hidden>Finish now</button>
+    </div>
+    <div class="swipe-progress"><div id="swipe-bar"></div></div>
+    <div class="deck" id="deck"></div>
+    <div class="swipe-buttons">
+      <button class="round nope" id="swipe-nope" type="button" aria-label="Not for me">✕</button>
+      <button class="round skip" id="swipe-skip" type="button">Never<br>tried</button>
+      <button class="round love" id="swipe-love" type="button" aria-label="Love it">♥</button>
+      <button class="round like" id="swipe-like" type="button" aria-label="I would order it">✓</button>
+    </div>
+  </main>
+
+  <!-- 1. Taste profile -->
+  <main id="view-profile" class="view" hidden>
+    <h1 id="profile-title">What do you like to eat?</h1>
+    <p class="lead" id="profile-lead"></p>
+    <button class="link" id="redo-swipes" type="button">Play the swipe game again</button>
+
+
+    <section class="card">
+      <h2>Diet</h2>
+      <div class="segmented" id="diet"></div>
+    </section>
+
+    <section class="card">
+      <h2>Never put this on my plate</h2>
+      <p class="hint">Allergies and hard no's. Forkcast hides dishes with these, or tells you what to ask the kitchen to leave out.</p>
+      <div class="chips" id="hard-no"></div>
+      <form class="add-row" id="hard-no-add">
+        <input type="text" placeholder="Add another (e.g. olives)" aria-label="Add a hard no">
+        <button type="submit" class="ghost">Add</button>
+      </form>
+    </section>
+
+    <details class="card swipe-summary" id="swipe-summary" hidden>
+      <summary id="swipe-summary-title">From your swipes</summary>
+      <p class="hint"><strong>Love:</strong> <span id="swipe-loved"></span></p>
+      <p class="hint"><strong>Like:</strong> <span id="swipe-liked"></span></p>
+      <p class="hint"><strong>Not for you:</strong> <span id="swipe-disliked"></span></p>
+    </details>
+
+    <div class="legend" aria-hidden="true">
+      <span>0 hate</span><span>3 neutral</span><span>5 love</span>
+    </div>
+    <div id="rating-groups"></div>
+
+    <section class="card">
+      <h2>Anything else?</h2>
+      <textarea id="notes" rows="3" placeholder="e.g. I love truffle, I always want to try the house special, big eater"></textarea>
+    </section>
+
+    <div class="sticky-cta">
+      <button class="primary" id="save-profile" type="button">Save my taste</button>
+    </div>
+  </main>
+
+  <!-- Settings -->
+  <main id="view-settings" class="view" hidden>
+    <h1>Settings</h1>
+    <p class="lead">Forkcast calls Claude straight from your phone, with your own Anthropic API key.</p>
+
+    <section class="card">
+      <h2>Anthropic API key</h2>
+      <div class="add-row">
+        <input type="password" id="api-key" autocomplete="off" autocapitalize="off" spellcheck="false"
+               placeholder="sk-ant-…" aria-label="Anthropic API key">
+        <button class="ghost" id="show-key" type="button">Show</button>
+      </div>
+      <p class="hint spaced">Stored only in this browser on this phone. It is sent only to api.anthropic.com.
+        Create one at platform.claude.com → API keys, and set a monthly spend limit there.</p>
+    </section>
+
+    <section class="card">
+      <label class="field">
+        <span>Model</span>
+        <select id="model"></select>
+      </label>
+      <label class="field">
+        <span>Thinking effort (low is fastest)</span>
+        <select id="effort"></select>
+      </label>
+      <p class="hint">About $0.09 a scan on Opus, $0.05 on Sonnet, $0.002 on Haiku, for a one-page menu.
+        Every result shows its real cost.</p>
+    </section>
+
+    <div class="sticky-cta">
+      <button class="primary" id="save-settings" type="button">Save</button>
+    </div>
+  </main>
+
+  <!-- 2. Scan -->
+  <main id="view-scan" class="view" hidden>
+    <h1>Snap the menu</h1>
+    <p class="lead">One photo per page, up to 4. Get the whole page in, flat and sharp.</p>
+
+    <div class="photos" id="photos"></div>
+    <div class="photo-actions">
+      <label class="primary big" id="camera-label">
+        <input type="file" accept="image/*" capture="environment" id="camera-input" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
+        <span id="camera-text">Take photo</span>
+      </label>
+      <label class="ghost">
+        <input type="file" accept="image/*" multiple id="library-input" hidden>
+        From photos
+      </label>
+    </div>
+
+    <section class="card">
+      <h2>Today</h2>
+      <label class="field">
+        <span>Max price per dish</span>
+        <input type="number" inputmode="decimal" min="0" id="today-max" placeholder="No limit">
+      </label>
+      <div class="field">
+        <span>Avoid today</span>
+        <div class="chips" id="today-avoid"></div>
+      </div>
+      <label class="field">
+        <span>In the mood for</span>
+        <input type="text" id="today-mood" placeholder="e.g. something light, sharing with 2, starving">
+      </label>
+    </section>
+
+    <p class="notice" id="no-key" hidden>
+      Add your Anthropic API key to scan a menu.
+      <button class="link" id="no-key-link" type="button">Open settings</button>
+    </p>
+    <p class="error" id="scan-error" hidden></p>
+    <div class="links">
+      <button class="link" id="last-results" type="button" hidden>See the last menu I scanned</button>
+      <button class="link" id="demo" type="button">Try a sample menu</button>
+    </div>
+
+    <div class="sticky-cta">
+      <button class="primary" id="go" type="button" disabled>Rank this menu</button>
+    </div>
+  </main>
+
+  <!-- 3. Loading -->
+  <main id="view-loading" class="view loading" hidden>
+    <div class="spinner" aria-hidden="true">
+      <svg viewBox="0 0 32 32"><use href="#fork"/></svg>
+    </div>
+    <p class="loading-text" id="loading-text" aria-live="polite">Reading the menu…</p>
+    <p class="hint" id="loading-time">0 s</p>
+  </main>
+
+  <!-- 4. Results -->
+  <main id="view-results" class="view" hidden>
+    <p class="eyebrow" id="r-place"></p>
+    <section class="card verdict">
+      <h2>Order this</h2>
+      <p id="r-summary"></p>
+      <p class="hint" id="r-summary-note" hidden>Written before you changed the filters below.</p>
+    </section>
+
+    <section class="filters card" aria-label="Filters">
+      <div class="filter-row">
+        <label class="field inline">
+          <span>Sort</span>
+          <select id="f-sort">
+            <option value="match">Best match</option>
+            <option value="price-asc">Cheapest first</option>
+            <option value="price-desc">Priciest first</option>
+            <option value="menu">Menu order</option>
+          </select>
+        </label>
+        <label class="field inline">
+          <span>Max price</span>
+          <input type="number" inputmode="decimal" min="0" id="f-max" placeholder="Any">
+        </label>
+      </div>
+      <div class="segmented small" id="f-course"></div>
+      <div class="chips small" id="f-avoid"></div>
+    </section>
+
+    <h2 class="section-title">Top picks</h2>
+    <ol class="dishes top" id="r-top"></ol>
+
+    <h2 class="section-title">Whole menu <span class="count" id="r-count"></span></h2>
+    <ol class="dishes" id="r-all"></ol>
+
+    <details class="excluded" id="r-excluded-wrap">
+      <summary>Filtered out <span class="count" id="r-excluded-count"></span></summary>
+      <ol class="dishes muted" id="r-excluded"></ol>
+    </details>
+
+    <p class="usage" id="r-usage"></p>
+
+    <div class="sticky-cta">
+      <button class="primary" id="rescan" type="button">Scan another menu</button>
+    </div>
+  </main>
+
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="fork" viewBox="0 0 32 32">
+      <path d="M10 3v8a4 4 0 0 0 3 3.9V29h2V14.9A4 4 0 0 0 18 11V3h-2v8h-1V3h-2v8h-1V3z" fill="currentColor"/>
+      <path d="M24 3c-2.2 1.4-3.5 4.6-3.5 8.5 0 2.4 1 3.8 2.5 4.3V29h2V3z" fill="currentColor" opacity=".55"/>
+    </symbol>
+  </svg>
+
+  <script src="app.js?v=__V__" type="module"></script>
+</body>
+</html>

@@ -1,0 +1,54 @@
+# Tests on every push. Publishing site/ to GitHub Pages runs only when started by hand
+# (Actions → Pages → Run workflow): Pages on a private repo needs a paid GitHub plan.
+# The only build step stamps the commit id into asset URLs (cache busting), so phones never mix
+# cached old files with new ones.
+name: Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - run: npm test
+
+  build:
+    needs: test
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/configure-pages@v6
+      - name: Stamp asset URLs with the commit id
+        run: |
+          grep -rl "__V__" site | xargs sed -i "s/__V__/${GITHUB_SHA::12}/g"
+          if grep -rn "__V__" site; then echo "unstamped URLs left"; exit 1; fi
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

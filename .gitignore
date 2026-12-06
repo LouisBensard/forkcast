@@ -1,0 +1,15 @@
+# Secrets: never commit keys or credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+credentials*.json
+secrets*.json
+*.secret
+
+# Local tools and OS files
+.claude/
+node_modules/
+.DS_Store

@@ -1,0 +1,302 @@
+{
+ "margherita": {
+  "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/57/Neapolitan_pizza_at_Trappica_%2848701940197%29.jpg/500px-Neapolitan_pizza_at_Trappica_%2848701940197%29.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Neapolitan_pizza_at_Trappica_(48701940197).jpg",
+  "author": "Bex Walton from London, England",
+  "license": "CC BY 2.0"
+ },
+ "carbonara": {
+  "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/33/Espaguetis_carbonara.jpg/500px-Espaguetis_carbonara.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Espaguetis_carbonara.jpg",
+  "author": "Javier Somoza",
+  "license": "CC BY-SA 4.0"
+ },
+ "lasagna": {
+  "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/ba/Lasagne_-_stonesoup.jpg/500px-Lasagne_-_stonesoup.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Lasagne_-_stonesoup.jpg",
+  "author": "jules / stonesoup",
+  "license": "CC BY 2.0"
+ },
+ "risotto": {
+  "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a5/Risotto_with_speck_and_goat_cheese_%286101067436%29.jpg/500px-Risotto_with_speck_and_goat_cheese_%286101067436%29.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Risotto_with_speck_and_goat_cheese_(6101067436).jpg",
+  "author": "Luca Nebuloni from Milan, Italy",
+  "license": "CC BY 2.0"
+ },
+ "tiramisu": {
+  "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/58/Tiramisu_-_Raffaele_Diomede.jpg/500px-Tiramisu_-_Raffaele_Diomede.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Tiramisu_-_Raffaele_Diomede.jpg",
+  "author": "Raffaele Diomede from Pordenone, ITALIA",
+  "license": "CC BY 2.0"
+ },
+ "cheeseburger": {
+  "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4d/Cheeseburger.jpg/500px-Cheeseburger.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Cheeseburger.jpg",
+  "author": "Renee Comet (photographer)",
+  "license": "Public domain"
+ },
+ "fried-chicken": {
+  "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2c/Fried-Chicken-Set.jpg/500px-Fried-Chicken-Set.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Fried-Chicken-Set.jpg",
+  "author": "Evan-Amos",
+  "license": "CC0"
+ },
+ "ribs": {
+  "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f3/Spareribs_20160506_182617113.jpg/500px-Spareribs_20160506_182617113.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Spareribs_20160506_182617113.jpg",
+  "author": "Edo de Roo",
+  "license": "CC BY-SA 4.0"
+ },
+ "brisket": {
+  "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/08/Brisketphoto.jpg/500px-Brisketphoto.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Brisketphoto.jpg",
+  "author": "Josh Evnin from Chicago, IL, USA",
+  "license": "CC BY-SA 2.0"
+ },
+ "mac-cheese": {
+  "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/44/Original_Mac_n_Cheese_.jpg/500px-Original_Mac_n_Cheese_.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Original_Mac_n_Cheese_.jpg",
+  "author": "Texasfoodgawker",
+  "license": "CC BY-SA 4.0"
+ },
+ "caesar": {
+  "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/23/Caesar_salad_%282%29.jpg/500px-Caesar_salad_%282%29.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Caesar_salad_(2).jpg",
+  "author": "Geoff Peters from Vancouver, BC, Canada",
+  "license": "CC BY 2.0"
+ },
+ "cheesecake": {
+  "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ea/Baked_cheesecake_with_raspberries_and_blueberries.jpg/500px-Baked_cheesecake_with_raspberries_and_blueberries.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Baked_cheesecake_with_raspberries_and_blueberries.jpg",
+  "author": "zingyyellow",
+  "license": "CC BY 2.0"
+ },
+ "steak-frites": {
+  "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9a/Reel_and_Brand_-_September_2021_-_Sarah_Stierch_05.jpg/500px-Reel_and_Brand_-_September_2021_-_Sarah_Stierch_05.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Reel_and_Brand_-_September_2021_-_Sarah_Stierch_05.jpg",
+  "author": "Missvain",
+  "license": "CC BY 4.0"
+ },
+ "bourguignon": {
+  "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/29/Beef_bourguignon_NYT.jpg/500px-Beef_bourguignon_NYT.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Beef_bourguignon_NYT.jpg",
+  "author": "Slayschips",
+  "license": "CC BY-SA 4.0"
+ },
+ "coq-au-vin": {
+  "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5a/Gourmet_coq_au_vin.jpg/500px-Gourmet_coq_au_vin.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Gourmet_coq_au_vin.jpg",
+  "author": "Beck from East Midlands, United Kingdon",
+  "license": "CC BY 2.0"
+ },
+ "onion-soup": {
+  "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5a/Soupe_%C3%A0_l%27oignon.jpg/500px-Soupe_%C3%A0_l%27oignon.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Soupe_%C3%A0_l%27oignon.jpg",
+  "author": "Ludovic Péron",
+  "license": "CC BY-SA 3.0"
+ },
+ "tartare": {
+  "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/db/Classic_steak_tartare.jpg/500px-Classic_steak_tartare.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Classic_steak_tartare.jpg",
+  "author": "insatiablemunch",
+  "license": "CC BY 2.0"
+ },
+ "creme-brulee": {
+  "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/17/2014_0531_Cr%C3%A8me_br%C3%BBl%C3%A9e_Doi_Mae_Salong_%28cropped%29.jpg/500px-2014_0531_Cr%C3%A8me_br%C3%BBl%C3%A9e_Doi_Mae_Salong_%28cropped%29.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:2014_0531_Cr%C3%A8me_br%C3%BBl%C3%A9e_Doi_Mae_Salong_(cropped).jpg",
+  "author": "Takeaway",
+  "license": "CC BY-SA 3.0"
+ },
+ "duck-confit": {
+  "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/60/Confitdecanard.jpg/500px-Confitdecanard.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Confitdecanard.jpg",
+  "author": "Roboppy at English Wikipedia",
+  "license": "Public domain"
+ },
+ "sushi": {
+  "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/60/Sushi_platter.jpg/500px-Sushi_platter.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Sushi_platter.jpg",
+  "author": "chidorian from Japan",
+  "license": "CC BY-SA 2.0"
+ },
+ "ramen": {
+  "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c3/Shoyu_Ramen%EF%BC%88Tokyo_Ramen%EF%BC%89_-_01.jpg/500px-Shoyu_Ramen%EF%BC%88Tokyo_Ramen%EF%BC%89_-_01.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Shoyu_Ramen%EF%BC%88Tokyo_Ramen%EF%BC%89_-_01.jpg",
+  "author": "Quercus acuta",
+  "license": "CC BY-SA 4.0"
+ },
+ "tempura": {
+  "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2e/Tempura_01.jpg/500px-Tempura_01.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Tempura_01.jpg",
+  "author": "Yaco*",
+  "license": "CC BY 2.0"
+ },
+ "tonkatsu": {
+  "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/93/%22Amai-Yuwaku%22_Special_Loin_Pork_Cutlet1.jpg/500px-%22Amai-Yuwaku%22_Special_Loin_Pork_Cutlet1.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:%22Amai-Yuwaku%22_Special_Loin_Pork_Cutlet1.jpg",
+  "author": "ＫｏＺ",
+  "license": "CC BY-SA 4.0"
+ },
+ "xiaolongbao": {
+  "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3a/A_Xiaolongbao_from_The_Modern_Shanghai.jpg/500px-A_Xiaolongbao_from_The_Modern_Shanghai.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:A_Xiaolongbao_from_The_Modern_Shanghai.jpg",
+  "author": "Peachyeung316",
+  "license": "CC BY-SA 4.0"
+ },
+ "mapo-tofu": {
+  "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/88/Chen_Mapo_Tofu.jpg/500px-Chen_Mapo_Tofu.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Chen_Mapo_Tofu.jpg",
+  "author": "ZhengZhou",
+  "license": "CC BY-SA 4.0"
+ },
+ "kung-pao": {
+  "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c2/Kung-pao-shanghai.jpg/500px-Kung-pao-shanghai.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Kung-pao-shanghai.jpg",
+  "author": "Steven G. Johnson",
+  "license": "CC BY-SA 3.0"
+ },
+ "pad-thai": {
+  "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/39/Phat_Thai_kung_Chang_Khien_street_stall.jpg/500px-Phat_Thai_kung_Chang_Khien_street_stall.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Phat_Thai_kung_Chang_Khien_street_stall.jpg",
+  "author": "Takeaway",
+  "license": "CC BY-SA 3.0"
+ },
+ "green-curry": {
+  "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e5/Thai_green_chicken_curry_and_roti.jpg/500px-Thai_green_chicken_curry_and_roti.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Thai_green_chicken_curry_and_roti.jpg",
+  "author": "Takeaway",
+  "license": "CC BY-SA 3.0"
+ },
+ "tom-yum": {
+  "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e8/Tom_yam_kung_maenam.jpg/500px-Tom_yam_kung_maenam.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Tom_yam_kung_maenam.jpg",
+  "author": "Takeaway",
+  "license": "CC BY-SA 3.0"
+ },
+ "butter-chicken": {
+  "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/41/Butter_Chicken_%26_Butter_Naan_-_Home_-_Chandigarh_-_India_-_0006.jpg/500px-Butter_Chicken_%26_Butter_Naan_-_Home_-_Chandigarh_-_India_-_0006.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Butter_Chicken_%26_Butter_Naan_-_Home_-_Chandigarh_-_India_-_0006.jpg",
+  "author": "Yuvraj Singh 97",
+  "license": "CC BY-SA 4.0"
+ },
+ "biryani": {
+  "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5a/%22Hyderabadi_Dum_Biryani%22.jpg/500px-%22Hyderabadi_Dum_Biryani%22.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:%22Hyderabadi_Dum_Biryani%22.jpg",
+  "author": "Mahi Tatavarty",
+  "license": "CC BY-SA 4.0"
+ },
+ "chana-masala": {
+  "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8e/Chana_masala.jpg/500px-Chana_masala.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Chana_masala.jpg",
+  "author": "Simon Law (sfllaw) from Montréal, QC, Canada",
+  "license": "CC BY-SA 2.0"
+ },
+ "tandoori": {
+  "src": "https://upload.wikimedia.org/wikipedia/commons/e/e1/Chickentandoori.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Chickentandoori.jpg",
+  "author": "kspoddar",
+  "license": "CC BY-SA 2.0"
+ },
+ "al-pastor": {
+  "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4a/Tacos-al-Pastor.jpg/500px-Tacos-al-Pastor.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Tacos-al-Pastor.jpg",
+  "author": "Matt Saunders",
+  "license": "CC BY-SA 3.0"
+ },
+ "burrito": {
+  "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/60/Burrito.JPG/500px-Burrito.JPG",
+  "page": "https://commons.wikimedia.org/wiki/File:Burrito.JPG",
+  "author": "samuelfernandezrivera",
+  "license": "CC0"
+ },
+ "ceviche": {
+  "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/78/Cebiche_de_corvina.JPG/500px-Cebiche_de_corvina.JPG",
+  "page": "https://commons.wikimedia.org/wiki/File:Cebiche_de_corvina.JPG",
+  "author": "Picanteria karol",
+  "license": "CC BY-SA 4.0"
+ },
+ "bibimbap": {
+  "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/44/Dolsot-bibimbap.jpg/500px-Dolsot-bibimbap.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Dolsot-bibimbap.jpg",
+  "author": "Sous Chef",
+  "license": "CC BY 2.0"
+ },
+ "korean-chicken": {
+  "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/46/Iksan_City_48_Korean_Style_Fried_chicken.jpg/500px-Iksan_City_48_Korean_Style_Fried_chicken.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Iksan_City_48_Korean_Style_Fried_chicken.jpg",
+  "author": "KOREA.NET",
+  "license": "CC BY-SA 2.0"
+ },
+ "bulgogi": {
+  "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/ce/Bulgogi_2.jpg/500px-Bulgogi_2.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Bulgogi_2.jpg",
+  "author": "국립국어원",
+  "license": "CC BY-SA 2.0 kr"
+ },
+ "kimchi-jjigae": {
+  "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/db/Korean_stew_dish_-_Kimchi-jjigae_Kimchi_Stew_2019_%2801%29.jpg/500px-Korean_stew_dish_-_Kimchi-jjigae_Kimchi_Stew_2019_%2801%29.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Korean_stew_dish_-_Kimchi-jjigae_Kimchi_Stew_2019_(01).jpg",
+  "author": "한국농수산식품유통공사",
+  "license": "KOGL Type 1"
+ },
+ "pho": {
+  "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/52/Bowl_of_Meatball_pho.jpg/500px-Bowl_of_Meatball_pho.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Bowl_of_Meatball_pho.jpg",
+  "author": "SerraKnightz",
+  "license": "CC BY 4.0"
+ },
+ "banh-mi": {
+  "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0c/B%C3%A1nh_m%C3%AC_th%E1%BB%8Bt_n%C6%B0%E1%BB%9Bng.png/500px-B%C3%A1nh_m%C3%AC_th%E1%BB%8Bt_n%C6%B0%E1%BB%9Bng.png",
+  "page": "https://commons.wikimedia.org/wiki/File:B%C3%A1nh_m%C3%AC_th%E1%BB%8Bt_n%C6%B0%E1%BB%9Bng.png",
+  "author": "nsaum75¡שיחת!‎",
+  "license": "CC BY-SA 3.0"
+ },
+ "goi-cuon": {
+  "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1a/Homemade_spring_rolls_%287010969349%29.jpg/500px-Homemade_spring_rolls_%287010969349%29.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Homemade_spring_rolls_(7010969349).jpg",
+  "author": "pelican from Tokyo, Japan",
+  "license": "CC BY-SA 2.0"
+ },
+ "falafel": {
+  "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/57/Falafels_2.jpg/500px-Falafels_2.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Falafels_2.jpg",
+  "author": "Popo le Chien",
+  "license": "CC BY-SA 3.0"
+ },
+ "tagine": {
+  "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3a/Tajine-marocain-un-plat-varie-et-sain_%28cropped%29.jpg/500px-Tajine-marocain-un-plat-varie-et-sain_%28cropped%29.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Tajine-marocain-un-plat-varie-et-sain_(cropped).jpg",
+  "author": "BBouchra00",
+  "license": "CC BY-SA 4.0"
+ },
+ "shakshuka": {
+  "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/18/Shakshuka_by_Calliopejen1.jpg/500px-Shakshuka_by_Calliopejen1.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Shakshuka_by_Calliopejen1.jpg",
+  "author": "Calliopejen1",
+  "license": "CC BY-SA 3.0"
+ },
+ "paella": {
+  "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ed/01_Paella_Valenciana_original.jpg/500px-01_Paella_Valenciana_original.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:01_Paella_Valenciana_original.jpg",
+  "author": "Jan Harenburg",
+  "license": "CC BY-SA 4.0"
+ },
+ "gambas": {
+  "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/65/Gambas_al_ajillo.jpg/500px-Gambas_al_ajillo.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Gambas_al_ajillo.jpg",
+  "author": "Javier Lastras from España/Spain",
+  "license": "CC BY 2.0"
+ },
+ "jamon": {
+  "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/35/Jamon_iberico_de_bellota_2_%28cinco_jotas%29.jpg/500px-Jamon_iberico_de_bellota_2_%28cinco_jotas%29.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Jamon_iberico_de_bellota_2_(cinco_jotas).jpg",
+  "author": "Cantabrucu",
+  "license": "CC0"
+ },
+ "fish-chips": {
+  "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/ff/Fish_and_chips_blackpool.jpg/500px-Fish_and_chips_blackpool.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Fish_and_chips_blackpool.jpg",
+  "author": "Matthias Meckel",
+  "license": "CC BY-SA 4.0"
+ }
+}
