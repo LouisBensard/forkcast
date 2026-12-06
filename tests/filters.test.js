@@ -7,7 +7,6 @@ function dish(overrides) {
   return {
     name: "Dish",
     english_name: null,
-    description: "",
     ingredients: [],
     tags: [],
     price: 20,
@@ -32,6 +31,12 @@ test("a dish whose hard no can be left out stays visible", () => {
 test("it shows what to tell the waiter", () => {
   assert.equal(activeAsk(PIZZA, { hardNo: ["dairy"] }), "No mozzarella");
   assert.equal(activeAsk(PIZZA, { avoid: ["Dairy "] }), "No mozzarella");
+});
+
+test("a 'prefers without' term shows the ask but never hides the dish", () => {
+  const pizza = { ...PIZZA, modification: { ask: "No mozzarella", resolves: ["cheese"] } };
+  assert.equal(activeAsk(pizza, { preferWithout: ["cheese"] }), "No mozzarella");
+  assert.equal(hiddenReason(RISOTTO, { preferWithout: ["cheese"] }), null);
 });
 
 test("no ask when the diner no longer filters on that term", () => {

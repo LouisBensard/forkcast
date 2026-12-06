@@ -29,6 +29,18 @@
   "author": "Raffaele Diomede from Pordenone, ITALIA",
   "license": "CC BY 2.0"
  },
+ "panna-cotta": {
+  "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/80/Panna_Cotta_with_cream_and_garnish.jpg/500px-Panna_Cotta_with_cream_and_garnish.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Panna_Cotta_with_cream_and_garnish.jpg",
+  "author": "hiro",
+  "license": "CC BY-SA 2.0"
+ },
+ "gelato": {
+  "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3a/Delicious_Gelato_on_display.jpg/500px-Delicious_Gelato_on_display.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Delicious_Gelato_on_display.jpg",
+  "author": "EquipmentAndConcepts",
+  "license": "CC BY-SA 4.0"
+ },
  "cheeseburger": {
   "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4d/Cheeseburger.jpg/500px-Cheeseburger.jpg",
   "page": "https://commons.wikimedia.org/wiki/File:Cheeseburger.jpg",
@@ -71,6 +83,12 @@
   "author": "zingyyellow",
   "license": "CC BY 2.0"
  },
+ "apple-pie": {
+  "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2f/Apple_pie_14.jpg/500px-Apple_pie_14.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Apple_pie_14.jpg",
+  "author": "Shisma",
+  "license": "CC BY 4.0"
+ },
  "steak-frites": {
   "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9a/Reel_and_Brand_-_September_2021_-_Sarah_Stierch_05.jpg/500px-Reel_and_Brand_-_September_2021_-_Sarah_Stierch_05.jpg",
   "page": "https://commons.wikimedia.org/wiki/File:Reel_and_Brand_-_September_2021_-_Sarah_Stierch_05.jpg",
@@ -107,6 +125,18 @@
   "author": "Takeaway",
   "license": "CC BY-SA 3.0"
  },
+ "lava-cake": {
+  "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6b/Chocolate_Fondant.jpg/500px-Chocolate_Fondant.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Chocolate_Fondant.jpg",
+  "author": "FotoosVanRobin from Netherlands",
+  "license": "CC BY-SA 2.0"
+ },
+ "fruit-tart": {
+  "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/70/Raspberry_tart.jpg/500px-Raspberry_tart.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Raspberry_tart.jpg",
+  "author": "ChickenGrass",
+  "license": "CC BY-SA 4.0"
+ },
  "duck-confit": {
   "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/60/Confitdecanard.jpg/500px-Confitdecanard.jpg",
   "page": "https://commons.wikimedia.org/wiki/File:Confitdecanard.jpg",
@@ -136,6 +166,12 @@
   "page": "https://commons.wikimedia.org/wiki/File:%22Amai-Yuwaku%22_Special_Loin_Pork_Cutlet1.jpg",
   "author": "ＫｏＺ",
   "license": "CC BY-SA 4.0"
+ },
+ "mochi": {
+  "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/05/Mochi_Ice_Cream.jpg/500px-Mochi_Ice_Cream.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Mochi_Ice_Cream.jpg",
+  "author": "Charles Nguyen",
+  "license": "Public domain"
  },
  "xiaolongbao": {
   "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3a/A_Xiaolongbao_from_The_Modern_Shanghai.jpg/500px-A_Xiaolongbao_from_The_Modern_Shanghai.jpg",
@@ -173,6 +209,12 @@
   "author": "Takeaway",
   "license": "CC BY-SA 3.0"
  },
+ "mango-sticky-rice": {
+  "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5d/Mango_sticy_rice_%283859549574%29.jpg/500px-Mango_sticy_rice_%283859549574%29.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Mango_sticy_rice_(3859549574).jpg",
+  "author": "Dennis Wong from Hong Kong, Hong Kong",
+  "license": "CC BY 2.0"
+ },
  "butter-chicken": {
   "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/41/Butter_Chicken_%26_Butter_Naan_-_Home_-_Chandigarh_-_India_-_0006.jpg/500px-Butter_Chicken_%26_Butter_Naan_-_Home_-_Chandigarh_-_India_-_0006.jpg",
   "page": "https://commons.wikimedia.org/wiki/File:Butter_Chicken_%26_Butter_Naan_-_Home_-_Chandigarh_-_India_-_0006.jpg",
@@ -208,6 +250,12 @@
   "page": "https://commons.wikimedia.org/wiki/File:Burrito.JPG",
   "author": "samuelfernandezrivera",
   "license": "CC0"
+ },
+ "churros": {
+  "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c6/Chocolate_con_churros_%2827343655726%29.jpg/500px-Chocolate_con_churros_%2827343655726%29.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Chocolate_con_churros_(27343655726).jpg",
+  "author": "Joy",
+  "license": "CC BY 2.0"
  },
  "ceviche": {
   "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/78/Cebiche_de_corvina.JPG/500px-Cebiche_de_corvina.JPG",
@@ -275,6 +323,12 @@
   "author": "Calliopejen1",
   "license": "CC BY-SA 3.0"
  },
+ "baklava": {
+  "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c7/Baklava%281%29.png/500px-Baklava%281%29.png",
+  "page": "https://commons.wikimedia.org/wiki/File:Baklava(1).png",
+  "author": "Sakaman",
+  "license": "CC BY-SA 4.0"
+ },
  "paella": {
   "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ed/01_Paella_Valenciana_original.jpg/500px-01_Paella_Valenciana_original.jpg",
   "page": "https://commons.wikimedia.org/wiki/File:01_Paella_Valenciana_original.jpg",
@@ -292,6 +346,12 @@
   "page": "https://commons.wikimedia.org/wiki/File:Jamon_iberico_de_bellota_2_(cinco_jotas).jpg",
   "author": "Cantabrucu",
   "license": "CC0"
+ },
+ "sorbet": {
+  "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3f/Strawberry_sorbet_zoomed.jpg/500px-Strawberry_sorbet_zoomed.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Strawberry_sorbet_zoomed.jpg",
+  "author": "star5112",
+  "license": "CC BY-SA 2.0"
  },
  "fish-chips": {
   "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/ff/Fish_and_chips_blackpool.jpg/500px-Fish_and_chips_blackpool.jpg",

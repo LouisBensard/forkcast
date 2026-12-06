@@ -17,7 +17,7 @@ export function matches(item, term) {
   const tags = TERM_TAGS[normal(term)] ?? [normal(term)];
   if (tags.some((tag) => item.tags.includes(tag))) return true;
   const word = normal(term).replace(/s$/, "");
-  let text = [item.name, item.english_name, item.description, ...item.ingredients].join(" ").toLowerCase();
+  let text = [item.name, item.english_name, ...item.ingredients].join(" ").toLowerCase();
   for (const phrase of NOT_THE_SAME[word] ?? []) text = text.replaceAll(phrase, " ");
   const escaped = word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   return new RegExp(`\\b${escaped}(e?s)?\\b`).test(text);
@@ -38,9 +38,10 @@ export function hiddenReason(item, { hardNo = [], avoid = [], maxPrice = null })
   return null;
 }
 
-// What to tell the waiter, when the change fixes a term the diner still filters on. Else null.
-export function activeAsk(item, { hardNo = [], avoid = [] }) {
+// What to tell the waiter, when the change fixes a term the diner still cares about. Else null.
+// preferWithout terms never hide a dish, but the ask still shows ("No cheese" on a pizza).
+export function activeAsk(item, { hardNo = [], avoid = [], preferWithout = [] }) {
   if (!item.modification) return null;
-  const active = [...hardNo, ...avoid].some((term) => removable(item, term));
+  const active = [...hardNo, ...avoid, ...preferWithout].some((term) => removable(item, term));
   return active ? item.modification.ask : null;
 }

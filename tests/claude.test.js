@@ -7,9 +7,11 @@ import {
   RESULT_SCHEMA,
   ScanError,
   TAGS,
+  addToTally,
   buildRequest,
   buildUserText,
   estimateCostUsd,
+  ordersText,
   parseMessage,
   ratingsText,
   scanMenu,
@@ -69,26 +71,59 @@ test("cost estimate uses each model's prices", () => {
   assert.equal(estimateCostUsd("unknown", 5000, 4000), null);
 });
 
-test("request carries photos first, the schema, effort and the fallback for Opus", () => {
-  const { body, betas } = buildRequest({ images: IMAGES, profile: PROFILE, today: TODAY, effort: "low" });
+test("by default the request uses Haiku, low effort, no thinking and no fallback", () => {
+  const { body, betas } = buildRequest({ images: IMAGES, profile: PROFILE, today: TODAY });
   const content = body.messages[0].content;
   assert.equal(content[0].type, "image");
   assert.equal(content.at(-1).type, "text");
+  assert.equal(body.model, "claude-haiku-5-5");
   assert.equal(body.output_config.effort, "low");
   assert.equal(body.output_config.format.schema, RESULT_SCHEMA);
-  assert.equal(body.fallbacks, "default");
-  assert.deepEqual(betas, ["server-side-fallback-2026-07-01"]);
-});
-
-test("request has no fallback for Haiku", () => {
-  const { body, betas } = buildRequest({ images: IMAGES, profile: PROFILE, today: TODAY, model: "claude-haiku-5-5" });
+  assert.deepEqual(body.thinking, { type: "disabled" });
   assert.equal(body.fallbacks, undefined);
   assert.deepEqual(betas, []);
 });
 
+test("Sonnet turns thinking off its own way and gets the fallback", () => {
+  const { body, betas } = buildRequest({ images: IMAGES, profile: PROFILE, today: TODAY, model: "claude-sonnet-5-5" });
+  assert.deepEqual(body.thinking, { type: "between_tools" });
+  assert.equal(body.fallbacks, "default");
+  assert.deepEqual(betas, ["server-side-fallback-2026-07-01"]);
+});
+
+test("Opus sends no thinking setting, because it cannot turn thinking off", () => {
+  const { body } = buildRequest({ images: IMAGES, profile: PROFILE, today: TODAY, model: "claude-opus-5-5" });
+  assert.equal(body.thinking, undefined);
+  assert.equal(body.fallbacks, "default");
+});
+
+test("dishes carry no printed description or menu section, to keep output short", () => {
+  const itemKeys = RESULT_SCHEMA.properties.items.items.required;
+  for (const key of ["description", "section", "price_text"]) assert.ok(!itemKeys.includes(key), key);
+});
+
+test("Claude gets 'prefers without' and rated past orders, not unrated ones", () => {
+  const orders = [
+    { name: "Cacio e pepe", restaurant: "Luigi", cuisine: "Italian", rating: "love" },
+    { name: "Tiramisu", restaurant: "Luigi", cuisine: "Italian", rating: null },
+  ];
+  const text = buildUserText({ ...PROFILE, prefer_without: ["cheese"], orders }, TODAY);
+  assert.match(text, /Prefers without \(not an allergy, ask the kitchen when possible\): cheese/);
+  assert.match(text, /- Cacio e pepe \(Luigi, Italian\): loved it/);
+  assert.doesNotMatch(text, /Tiramisu/);
+  assert.equal(ordersText([]), "");
+});
+
 test("scanMenu sends the key and browser headers and returns the ranking", async () => {
   const { fetchFn, calls } = fakeFetch(200, apiMessage());
-  const result = await scanMenu({ apiKey: "sk-test", images: IMAGES, profile: PROFILE, today: TODAY, fetchFn });
+  const result = await scanMenu({
+    apiKey: "sk-test",
+    images: IMAGES,
+    profile: PROFILE,
+    today: TODAY,
+    model: "claude-opus-5-5",
+    fetchFn,
+  });
   const { url, init } = calls[0];
   assert.equal(url, "https://api.anthropic.com/v1/messages");
   assert.equal(init.headers["x-api-key"], "sk-test");
@@ -108,10 +143,26 @@ test("scanMenu explains a rejected key", async () => {
 });
 
 for (const stopReason of ["refusal", "max_tokens"]) {
-  test(`parseMessage fails on stop reason ${stopReason}`, () => {
-    assert.throws(() => parseMessage(apiMessage(stopReason), "claude-opus-5-5"), ScanError);
+  test(`parseMessage fails on stop reason ${stopReason}, and the error still carries the cost`, () => {
+    assert.throws(
+      () => parseMessage(apiMessage(stopReason), "claude-opus-5-5"),
+      (error) => error instanceof ScanError && error.usage.est_cost_usd === 0.1,
+    );
   });
 }
+
+test("the cost uses the model that answered, not the one asked for", () => {
+  const message = { ...apiMessage(), model: "claude-haiku-5-5" };
+  assert.equal(parseMessage(message, "claude-opus-5-5").usage.est_cost_usd, 0.0025);
+});
+
+test("the spend tally adds each scan and keeps its start date", () => {
+  const first = addToTally(null, { est_cost_usd: 0.002 }, 1000);
+  const second = addToTally(first, { est_cost_usd: 0.003 }, 2000);
+  assert.equal(second.scans, 2);
+  assert.equal(Math.round(second.usd * 10_000), 50);
+  assert.equal(second.since, 1000);
+});
 
 test("schema asks for a modification on every dish, and the prompt explains it", () => {
   assert.ok(RESULT_SCHEMA.properties.items.items.required.includes("modification"));

@@ -1,14 +1,26 @@
 // Forkcast phone UI. No framework: seven views, state in localStorage.
 
-import { DEFAULT_EFFORT, DEFAULT_MODEL, EFFORTS, MODELS, scanMenu } from "./claude.js?v=__V__";
-import { DISHES } from "./dishes.js?v=__V__";
+import { COURSE_TAGS, DEFAULT_MODEL, MODELS, addToTally, scanMenu } from "./claude.js?v=__V__";
 import { activeAsk, hiddenReason } from "./filters.js?v=__V__";
-import { RATING_GROUPS, learnRatings, neutralRatings, swipeSummary } from "./taste.js?v=__V__";
+import {
+  DECK_SIZE,
+  MIN_SWIPES_TO_FINISH,
+  RATING_GROUPS,
+  RATING_KEYS,
+  learnRatings,
+  neutralRatings,
+  nextDish,
+  preferWithout,
+  swipeSummary,
+} from "./taste.js?v=__V__";
 
 const DIETS = ["none", "vegetarian", "pescatarian", "vegan"];
 const HARD_NO_OPTIONS = [
   "peanuts", "tree nuts", "shellfish", "fish", "dairy", "gluten", "eggs", "soy", "sesame",
   "pork", "beef", "alcohol", "mushrooms", "cilantro", "olives", "offal",
+];
+const PREFER_WITHOUT_OPTIONS = [
+  "cheese", "cream", "onion", "garlic", "chili", "cilantro", "mushrooms", "mayo", "pickles", "olives", "egg",
 ];
 const AVOID_OPTIONS = ["meat", "pork", "beef", "fish", "shellfish", "dairy", "gluten", "fried", "spicy", "raw", "sweet", "eggs"];
 const COURSES = [
@@ -18,15 +30,26 @@ const COURSES = [
   { value: "side", label: "Sides" },
   { value: "dessert", label: "Desserts" },
 ];
+const RATE_CHOICES = [
+  ["love", "Loved it", "😍"],
+  ["like", "Liked it", "👍"],
+  ["meh", "It was OK", "😐"],
+  ["nope", "Did not like it", "👎"],
+];
 
 const KEYS = {
   profile: "forkcast.profile",
   result: "forkcast.result",
   today: "forkcast.today",
   settings: "forkcast.settings",
+  orders: "forkcast.orders",
+  spend: "forkcast.spend",
 };
+// Version 1 saved Opus as the model. Version 2 moves everyone to the faster, cheaper default once.
+const SETTINGS_VERSION = 2;
+const MAX_ORDERS = 100;
 const MAX_PHOTOS = 4;
-const MAX_EDGE = 2048; // px. Sharp enough to read small print, small enough to upload fast.
+const MAX_EDGE = 2048; // px. Sharp enough to read small print. Image input is a small part of the cost.
 
 // ---------- storage (never throws) ----------
 function load(key) {
@@ -61,7 +84,7 @@ function showView(name) {
 }
 
 function defaultProfile() {
-  return { diet: "none", hard_no: [], ratings: neutralRatings(), notes: "" };
+  return { diet: "none", hard_no: [], prefer_without: [], ratings: neutralRatings(), notes: "" };
 }
 
 function renderChips(container, options, selected, onChange) {
@@ -80,6 +103,24 @@ function renderChips(container, options, selected, onChange) {
   );
 }
 
+// Chips plus an "Add another" form. onChange gets the selected list.
+function chipEditor(container, form, options, list, onChange) {
+  const selected = new Set(list);
+  const draw = () => renderChips(container, [...new Set([...options, ...selected])], selected, () => onChange([...selected]));
+  draw();
+  form.onsubmit = (event) => {
+    event.preventDefault();
+    const input = form.querySelector("input");
+    const value = input.value.trim().toLowerCase();
+    if (value) {
+      selected.add(value);
+      onChange([...selected]);
+      draw();
+    }
+    input.value = "";
+  };
+}
+
 function renderSegmented(container, options, current, onChange) {
   container.replaceChildren(
     ...options.map(({ value, label }) => {
@@ -95,15 +136,23 @@ function renderSegmented(container, options, current, onChange) {
   );
 }
 
-// ---------- 0. swipe game: learn the taste from 50 dishes ----------
+// $0.0018, $0.123, $1.23
+function money(usd) {
+  if (usd < 0.01) return `$${usd.toFixed(4)}`;
+  if (usd < 1) return `$${usd.toFixed(3)}`;
+  return `$${usd.toFixed(2)}`;
+}
+
+// ---------- 0. swipe game: learn the taste from 30 dishes ----------
 const PHOTOS = await fetch("dish-photos.json?v=__V__")
   .then((response) => response.json())
   .catch(() => ({}));
-const SWIPE_OUT = { nope: [-1, 0], like: [1, 0], love: [0, -1], skip: [0, 1] };
-const STAMPS = { nope: "NOPE", like: "LIKE", love: "LOVE" };
-let deck = [];
+const SWIPE_OUT = { nope: [-1, 0], like: [1, 0], love: [0, -1], meh: [0, 1], skip: [0, 1] };
+const STAMPS = { nope: "NOPE", like: "LIKE", love: "LOVE", meh: "MEH" };
+let shown = []; // the cards in the order the game picked them
 let position = 0;
-let votes = {};
+let votes = {}; // { [dishId]: { kind, without } }
+let skipped = new Set();
 let busy = false;
 
 function openIntro() {
@@ -111,24 +160,17 @@ function openIntro() {
   $("intro-photos").replaceChildren(
     ...preview.filter((id) => PHOTOS[id]).map((id) => el("img", { src: PHOTOS[id].src, alt: "" })),
   );
-  $("intro-count").textContent = String(DISHES.length);
+  $("intro-count").textContent = String(DECK_SIZE);
   showView("intro");
 }
 
-function shuffle(items) {
-  const copy = [...items];
-  for (let i = copy.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [copy[i], copy[j]] = [copy[j], copy[i]];
-  }
-  return copy;
-}
-
 function startSwipes() {
-  deck = shuffle(DISHES);
+  shown = [];
   position = 0;
   votes = {};
+  skipped = new Set();
   busy = false;
+  closeBut();
   drawDeck();
   showView("swipe");
 }
@@ -159,20 +201,30 @@ function swipeCard(dish) {
   );
 }
 
+// Picks cards as the game goes: the current one, the one under it, and one to preload.
+function fillDeck() {
+  while (shown.length < Math.min(DECK_SIZE, position + 3)) {
+    const dish = nextDish(shown, skipped);
+    if (!dish) break;
+    shown.push(dish);
+  }
+}
+
 function drawDeck() {
-  if (position >= deck.length) return finishSwipes();
-  const cards = deck.slice(position, position + 2).map(swipeCard);
+  fillDeck();
+  if (position >= shown.length) return finishSwipes();
+  const cards = shown.slice(position, position + 2).map(swipeCard);
   $("deck").replaceChildren(...cards.reverse()); // the top card is last in the DOM
-  const next = deck[position + 2] && PHOTOS[deck[position + 2].id];
+  const next = shown[position + 2] && PHOTOS[shown[position + 2].id];
   if (next) new Image().src = next.src; // preload
-  $("swipe-count").textContent = `${position + 1} / ${deck.length}`;
-  $("swipe-bar").style.width = `${(position / deck.length) * 100}%`;
+  $("swipe-count").textContent = `${position + 1} / ${DECK_SIZE}`;
+  $("swipe-bar").style.width = `${(position / DECK_SIZE) * 100}%`;
   $("swipe-undo").disabled = position === 0;
-  $("swipe-finish").hidden = Object.keys(votes).length < 15;
+  $("swipe-finish").hidden = Object.keys(votes).length < MIN_SWIPES_TO_FINISH;
   dragTopCard($("deck").lastElementChild);
 }
 
-function vote(kind) {
+function vote(kind, without = []) {
   const card = $("deck").lastElementChild;
   if (busy || !card) return;
   busy = true;
@@ -180,9 +232,14 @@ function vote(kind) {
   card.style.transition = "transform 0.28s ease-in, opacity 0.28s ease-in";
   card.style.transform = `translate(${x * 140}vw, ${y * 120}vh) rotate(${x * 24}deg)`;
   card.style.opacity = "0";
-  const dish = deck[position];
-  if (kind === "skip") delete votes[dish.id];
-  else votes[dish.id] = kind;
+  const dish = shown[position];
+  if (kind === "skip") {
+    skipped.add(dish.id);
+    delete votes[dish.id];
+  } else {
+    skipped.delete(dish.id);
+    votes[dish.id] = { kind, without };
+  }
   setTimeout(() => {
     position += 1;
     busy = false;
@@ -193,11 +250,12 @@ function vote(kind) {
 function undoSwipe() {
   if (busy || position === 0) return;
   position -= 1;
-  delete votes[deck[position].id];
+  delete votes[shown[position].id];
+  skipped.delete(shown[position].id);
   drawDeck();
 }
 
-// Drag the top card: right = like, left = nope, up = love.
+// Drag the top card: right = like, left = nope, up = love, down = meh.
 function dragTopCard(card) {
   let start = null;
   const stamp = (kind, value) => {
@@ -215,17 +273,20 @@ function dragTopCard(card) {
     const dx = event.clientX - start.x;
     const dy = event.clientY - start.y;
     card.style.transform = `translate(${dx}px, ${dy}px) rotate(${dx / 18}deg)`;
-    const up = dy < 0 && Math.abs(dy) > Math.abs(dx);
-    stamp("like", up ? 0 : dx / 100);
-    stamp("nope", up ? 0 : -dx / 100);
-    stamp("love", up ? -dy / 100 : 0);
+    const vertical = Math.abs(dy) > Math.abs(dx);
+    stamp("like", vertical ? 0 : dx / 100);
+    stamp("nope", vertical ? 0 : -dx / 100);
+    stamp("love", vertical ? -dy / 100 : 0);
+    stamp("meh", vertical ? dy / 100 : 0);
   });
   const release = (event) => {
     if (!start) return;
     const dx = event.clientX - start.x;
     const dy = event.clientY - start.y;
     start = null;
-    if (dy < -100 && Math.abs(dy) > Math.abs(dx)) return vote("love");
+    const vertical = Math.abs(dy) > Math.abs(dx);
+    if (vertical && dy < -100) return vote("love");
+    if (vertical && dy > 100) return vote("meh");
     if (dx > 100) return vote("like");
     if (dx < -100) return vote("nope");
     card.style.transition = "transform 0.2s ease-out";
@@ -236,9 +297,56 @@ function dragTopCard(card) {
   card.addEventListener("pointercancel", release);
 }
 
+// "Yes, but…": like the dish, without some of its parts.
+const butPicked = new Set();
+
+function openBut() {
+  if (busy || !shown[position]) return;
+  butPicked.clear();
+  $("but-dish").textContent = shown[position].name;
+  drawBut();
+  $("but-sheet").hidden = false;
+}
+
+function drawBut() {
+  const options = [...new Set([...shown[position].ingredients, ...butPicked])];
+  renderChips($("but-chips"), options, butPicked, drawButDone);
+  drawButDone();
+}
+
+function drawButDone() {
+  $("but-done").textContent = butPicked.size ? `Like it without ${[...butPicked].join(", ")}` : "Pick what to leave out";
+  $("but-done").disabled = butPicked.size === 0;
+}
+
+function closeBut() {
+  $("but-sheet").hidden = true;
+}
+
+$("swipe-but").addEventListener("click", openBut);
+$("but-cancel").addEventListener("click", closeBut);
+$("but-done").addEventListener("click", () => {
+  closeBut();
+  vote("like", [...butPicked]);
+});
+$("but-add").addEventListener("submit", (event) => {
+  event.preventDefault();
+  const input = event.target.querySelector("input");
+  const value = input.value.trim().toLowerCase();
+  if (value) butPicked.add(value);
+  input.value = "";
+  drawBut();
+});
+
 function finishSwipes() {
+  closeBut();
   const base = load(KEYS.profile) ?? defaultProfile();
-  const learned = { ...base, ratings: learnRatings(votes), swipes: swipeSummary(votes) };
+  const learned = {
+    ...base,
+    ratings: learnRatings(votes),
+    swipes: swipeSummary(votes),
+    prefer_without: [...new Set([...(base.prefer_without ?? []), ...preferWithout(votes)])],
+  };
   openProfile(learned, Object.keys(votes).length);
 }
 
@@ -249,8 +357,9 @@ $("swipe-undo").addEventListener("click", undoSwipe);
 $("swipe-finish").addEventListener("click", finishSwipes);
 for (const kind of Object.keys(SWIPE_OUT)) $(`swipe-${kind}`).addEventListener("click", () => vote(kind));
 document.addEventListener("keydown", (event) => {
-  if ($("view-swipe").hidden) return;
-  const kind = { ArrowLeft: "nope", ArrowRight: "like", ArrowUp: "love", ArrowDown: "skip" }[event.key];
+  if ($("view-swipe").hidden || !$("but-sheet").hidden) return;
+  if (event.key === "b") return openBut();
+  const kind = { ArrowLeft: "nope", ArrowRight: "like", ArrowUp: "love", ArrowDown: "meh", n: "skip" }[event.key];
   if (kind) {
     event.preventDefault();
     vote(kind);
@@ -262,7 +371,10 @@ let profileDraft;
 
 // draft: a profile to edit instead of the saved one (after the swipe game). learnedFrom: number of swipes.
 function openProfile(draft = null, learnedFrom = 0) {
-  profileDraft = structuredClone(draft ?? load(KEYS.profile) ?? defaultProfile());
+  profileDraft = { ...defaultProfile(), ...structuredClone(draft ?? load(KEYS.profile) ?? {}) };
+  // Keep only today's rating items: new ones start at 3, retired ones ("desserts") go away.
+  profileDraft.ratings = Object.fromEntries(RATING_KEYS.map((item) => [item, profileDraft.ratings[item] ?? 3]));
+
   $("profile-title").textContent = learnedFrom ? "Here's your taste" : "What do you like to eat?";
   $("profile-lead").textContent = learnedFrom
     ? `Learned from your ${learnedFrom} swipes. Fix anything that looks off, and add allergies and hard no's. You can change all of this later.`
@@ -270,14 +382,14 @@ function openProfile(draft = null, learnedFrom = 0) {
   const swipes = profileDraft.swipes;
   $("swipe-summary").hidden = !swipes;
   if (swipes) {
+    const okay = swipes.okay ?? [];
     $("swipe-summary-title").textContent =
-      `From your swipes: ${swipes.loved.length} loved, ${swipes.liked.length} liked, ${swipes.disliked.length} not for you`;
+      `From your swipes: ${swipes.loved.length} loved, ${swipes.liked.length} liked, ${okay.length} OK, ${swipes.disliked.length} not for you`;
     $("swipe-loved").textContent = swipes.loved.join(", ") || "—";
     $("swipe-liked").textContent = swipes.liked.join(", ") || "—";
+    $("swipe-okay").textContent = okay.join(", ") || "—";
     $("swipe-disliked").textContent = swipes.disliked.join(", ") || "—";
   }
-  // Keep new rating items if the list grew since the profile was saved.
-  profileDraft.ratings = { ...defaultProfile().ratings, ...profileDraft.ratings };
 
   renderSegmented(
     $("diet"),
@@ -285,24 +397,14 @@ function openProfile(draft = null, learnedFrom = 0) {
     profileDraft.diet,
     (value) => (profileDraft.diet = value),
   );
-
-  const hardNo = new Set(profileDraft.hard_no);
-  const drawHardNo = () => {
-    const options = [...new Set([...HARD_NO_OPTIONS, ...hardNo])];
-    renderChips($("hard-no"), options, hardNo, () => (profileDraft.hard_no = [...hardNo]));
-  };
-  drawHardNo();
-  $("hard-no-add").onsubmit = (event) => {
-    event.preventDefault();
-    const input = event.target.querySelector("input");
-    const value = input.value.trim().toLowerCase();
-    if (value) {
-      hardNo.add(value);
-      profileDraft.hard_no = [...hardNo];
-      drawHardNo();
-    }
-    input.value = "";
-  };
+  chipEditor($("hard-no"), $("hard-no-add"), HARD_NO_OPTIONS, profileDraft.hard_no, (list) => (profileDraft.hard_no = list));
+  chipEditor(
+    $("prefer-without"),
+    $("prefer-without-add"),
+    PREFER_WITHOUT_OPTIONS,
+    profileDraft.prefer_without,
+    (list) => (profileDraft.prefer_without = list),
+  );
 
   $("rating-groups").replaceChildren(
     ...RATING_GROUPS.map((group) =>
@@ -349,9 +451,22 @@ $("save-profile").addEventListener("click", () => {
   else openSettings();
 });
 
-// ---------- settings: API key and model ----------
+// ---------- settings: API key, model, spend ----------
 function settings() {
-  return { apiKey: "", model: DEFAULT_MODEL, effort: DEFAULT_EFFORT, ...load(KEYS.settings) };
+  const saved = load(KEYS.settings) ?? {};
+  const model = saved.v === SETTINGS_VERSION && MODELS[saved.model] ? saved.model : DEFAULT_MODEL;
+  return { apiKey: saved.apiKey ?? "", model };
+}
+
+function spendText() {
+  const tally = load(KEYS.spend);
+  if (!tally?.scans) return "nothing yet";
+  const since = new Date(tally.since).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
+  return `${money(tally.usd)} on ${tally.scans} scan${tally.scans === 1 ? "" : "s"}, since ${since}`;
+}
+
+function recordSpend(usage) {
+  save(KEYS.spend, addToTally(load(KEYS.spend), usage));
 }
 
 function openSettings() {
@@ -361,9 +476,8 @@ function openSettings() {
   $("model").replaceChildren(
     ...Object.entries(MODELS).map(([id, model]) => el("option", { value: id, textContent: model.label })),
   );
-  $("model").value = MODELS[current.model] ? current.model : DEFAULT_MODEL;
-  $("effort").replaceChildren(...EFFORTS.map((effort) => el("option", { value: effort, textContent: effort })));
-  $("effort").value = current.effort;
+  $("model").value = current.model;
+  $("spend-total").textContent = spendText();
   showView("settings");
 }
 
@@ -371,15 +485,59 @@ $("show-key").addEventListener("click", () => {
   $("api-key").type = $("api-key").type === "password" ? "text" : "password";
 });
 
+$("reset-spend").addEventListener("click", () => {
+  if (!confirm("Start the spend total from $0?")) return;
+  save(KEYS.spend, null);
+  $("spend-total").textContent = spendText();
+});
+
 $("save-settings").addEventListener("click", () => {
-  save(KEYS.settings, {
-    apiKey: $("api-key").value.trim(),
-    model: $("model").value,
-    effort: $("effort").value,
-  });
+  save(KEYS.settings, { v: SETTINGS_VERSION, apiKey: $("api-key").value.trim(), model: $("model").value });
   if (load(KEYS.profile)) openScan();
   else openIntro();
 });
+
+// ---------- orders: what the diner ate, and how it was ----------
+function orders() {
+  return load(KEYS.orders) ?? [];
+}
+
+function drawRateCard() {
+  const pending = orders().filter((order) => !order.rating).slice(0, 3);
+  $("rate-card").hidden = pending.length === 0;
+  $("rate-list").replaceChildren(...pending.map(rateRow));
+}
+
+function rateRow(order) {
+  const setRating = (rating) => {
+    const list = orders();
+    const index = list.findIndex((o) => o.key === order.key);
+    if (index < 0) return;
+    if (rating) list[index].rating = rating;
+    else list.splice(index, 1); // did not order it after all
+    save(KEYS.orders, list);
+    drawRateCard();
+  };
+  const buttons = RATE_CHOICES.map(([rating, label, emoji]) => {
+    const button = el("button", { type: "button", className: "rate", textContent: emoji });
+    button.setAttribute("aria-label", label);
+    button.addEventListener("click", () => setRating(rating));
+    return button;
+  });
+  const drop = el("button", { type: "button", className: "link small", textContent: "Didn't order" });
+  drop.addEventListener("click", () => setRating(null));
+  return el(
+    "li",
+    { className: "rate-row" },
+    el(
+      "div",
+      { className: "rate-dish" },
+      el("strong", { textContent: order.name }),
+      el("span", { className: "hint", textContent: [order.restaurant, order.cuisine].filter(Boolean).join(" · ") }),
+    ),
+    el("div", { className: "rate-buttons" }, ...buttons, drop),
+  );
+}
 
 // ---------- 2. scan ----------
 const photos = []; // { blob, url }
@@ -393,9 +551,11 @@ function openScan() {
   for (const term of today.avoid ?? []) todayAvoid.add(term);
   renderChips($("today-avoid"), AVOID_OPTIONS, todayAvoid);
   drawPhotos();
+  drawRateCard();
   $("scan-error").hidden = true;
   $("last-results").hidden = !load(KEYS.result);
   $("no-key").hidden = Boolean(settings().apiKey);
+  $("spend-line").textContent = `Spent on Claude so far: ${spendText()}`;
   showView("scan");
 }
 
@@ -478,25 +638,33 @@ function toBase64(blob) {
 $("go").addEventListener("click", async () => {
   const today = readToday();
   save(KEYS.today, today);
-  const { apiKey, model, effort } = settings();
+  const { apiKey, model } = settings();
 
   showView("loading");
   const started = Date.now();
   const timer = setInterval(() => {
     const seconds = Math.round((Date.now() - started) / 1000);
     $("loading-time").textContent = `${seconds} s`;
-    $("loading-text").textContent = LOADING_STEPS[Math.min(LOADING_STEPS.length - 1, Math.floor(seconds / 6))];
+    $("loading-text").textContent = LOADING_STEPS[Math.min(LOADING_STEPS.length - 1, Math.floor(seconds / 3))];
   }, 500);
 
   try {
     const images = await Promise.all(
       photos.map(async (photo) => ({ mediaType: "image/jpeg", data: await toBase64(photo.blob) })),
     );
-    const body = await scanMenu({ apiKey, images, profile: load(KEYS.profile), today, model, effort });
-    const result = { ...body, scanned_with: today, seconds: Math.round((Date.now() - started) / 1000) };
+    const profile = { ...load(KEYS.profile), orders: orders() };
+    const body = await scanMenu({ apiKey, images, profile, today, model });
+    recordSpend(body.usage);
+    const result = {
+      ...body,
+      scanned_with: today,
+      scanned_at: Date.now(),
+      seconds: Math.round((Date.now() - started) / 1000),
+    };
     save(KEYS.result, result);
     openResults(result);
   } catch (error) {
+    if (error.usage) recordSpend(error.usage);
     openScan();
     showScanError(error.message || "Something went wrong. Try again.");
   } finally {
@@ -533,10 +701,11 @@ function openResults(result) {
   renderChips($("f-avoid"), [...new Set([...AVOID_OPTIONS, ...filters.avoid])], filters.avoid, drawResults);
 
   const usage = result.usage ?? {};
-  const cost = usage.est_cost_usd != null ? ` · ~$${usage.est_cost_usd.toFixed(3)}` : "";
-  $("r-usage").textContent =
-    `${usage.model ?? ""} · ${usage.input_tokens ?? 0} in / ${usage.output_tokens ?? 0} out tokens${cost}` +
-    (result.seconds != null ? ` · ${result.seconds} s` : "");
+  const parts = [usage.model, `${usage.input_tokens ?? 0} in / ${usage.output_tokens ?? 0} out tokens`];
+  if (usage.est_cost_usd != null) parts.push(`~${money(usage.est_cost_usd)}`);
+  if (result.seconds != null) parts.push(`${result.seconds} s`);
+  if (result.scanned_at) parts.push(`total so far ${money(load(KEYS.spend)?.usd ?? 0)}`);
+  $("r-usage").textContent = parts.join(" · ");
 
   drawResults();
   showView("results");
@@ -568,7 +737,13 @@ function sortItems(items) {
 }
 
 function drawResults() {
-  const rules = { hardNo: load(KEYS.profile)?.hard_no ?? [], avoid: [...filters.avoid], maxPrice: filters.max };
+  const profile = load(KEYS.profile) ?? {};
+  const rules = {
+    hardNo: profile.hard_no ?? [],
+    preferWithout: profile.prefer_without ?? [],
+    avoid: [...filters.avoid],
+    maxPrice: filters.max,
+  };
   const visible = [];
   const hidden = [];
   for (const item of current.items) {
@@ -614,9 +789,45 @@ function scoreLabel(score) {
 }
 
 function priceText(item) {
-  const currency = current.currency ?? "";
-  if (item.price_text) return /^\d/.test(item.price_text) ? `${currency}${item.price_text}` : item.price_text;
-  return item.price != null ? `${currency}${item.price}` : "";
+  if (item.price == null) return "";
+  return `${current.currency ?? ""}${Number.isInteger(item.price) ? item.price : item.price.toFixed(2)}`;
+}
+
+function courseText(item) {
+  const course = COURSE_TAGS.find((tag) => item.tags.includes(tag));
+  return course ? course[0].toUpperCase() + course.slice(1) : "";
+}
+
+// Orders are kept per scan, so the same dish at two restaurants is two orders.
+const orderKey = (item) => `${current.scanned_at}:${item.id}`;
+
+function orderButton(item, ask) {
+  const button = el("button", { type: "button", className: "order" });
+  const draw = () => {
+    const ordered = orders().some((order) => order.key === orderKey(item));
+    button.textContent = ordered ? "✓ Ordering this" : "I'll order this";
+    button.setAttribute("aria-pressed", String(ordered));
+  };
+  button.addEventListener("click", () => {
+    const list = orders();
+    const index = list.findIndex((order) => order.key === orderKey(item));
+    if (index >= 0) list.splice(index, 1);
+    else {
+      list.unshift({
+        key: orderKey(item),
+        name: item.english_name ? `${item.name} (${item.english_name})` : item.name,
+        restaurant: current.restaurant,
+        cuisine: current.cuisine,
+        ask,
+        date: Date.now(),
+        rating: null,
+      });
+    }
+    save(KEYS.orders, list.slice(0, MAX_ORDERS));
+    draw();
+  });
+  draw();
+  return button;
 }
 
 function dishCard(item, isTop, { ask = null, hidden = null } = {}) {
@@ -637,19 +848,15 @@ function dishCard(item, isTop, { ask = null, hidden = null } = {}) {
     { className: "dish-meta" },
     el("span", { className: `score ${level}`, textContent: `${item.score} · ${label}` }),
     item.standout ? el("span", { className: "badge", textContent: "Don't miss" }) : null,
-    el("span", { className: "section", textContent: item.section }),
+    el("span", { className: "section", textContent: courseText(item) }),
   );
   const askLine = ask ? el("p", { className: "ask", textContent: `Order it: ${ask}` }) : null;
   const reason = el("p", { className: "reason", textContent: hidden ?? item.reason });
-  const details = el(
-    "details",
-    {},
-    el("summary", { textContent: "Details" }),
-    item.description ? el("p", { textContent: item.description }) : null,
-    item.ingredients.length ? el("p", { className: "hint", textContent: item.ingredients.join(", ") }) : null,
-  );
-  const card = el("li", { className: `dish ${isTop ? "is-top" : ""}` }, head, meta, askLine, reason, details);
-  return card;
+  const ingredients = item.ingredients.length ? el("p", { className: "hint", textContent: item.ingredients.join(", ") }) : null;
+  // The sample menu has no scan time: its dishes can't be ordered.
+  const order = current.scanned_at && !hidden ? orderButton(item, ask) : null;
+  const foot = ingredients || order ? el("div", { className: "dish-foot" }, ingredients, order) : null;
+  return el("li", { className: `dish ${isTop ? "is-top" : ""}` }, head, meta, askLine, reason, foot);
 }
 
 $("rescan").addEventListener("click", () => {

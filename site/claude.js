@@ -5,15 +5,33 @@ export const API_URL = "https://api.anthropic.com/v1/messages";
 export const API_VERSION = "2026-10-21";
 export const FALLBACK_BETA = "server-side-fallback-2026-07-01";
 
-// USD per 1M tokens. Source: Anthropic price list, 2026-11.
+// USD per 1M tokens. Source: Anthropic price list, 2026-11 (Haiku: prompts up to 100K tokens).
+// Speed: thinking is off where the model allows it (a menu ranking needs no long reasoning), and effort
+// is low. Opus 5.5 cannot turn thinking off, so it is the slowest.
 export const MODELS = {
-  "claude-opus-5-5": { label: "Opus 5.5 · best reader", input: 4, output: 20, fallback: true },
-  "claude-sonnet-5-5": { label: "Sonnet 5.5 · faster, half the price", input: 2, output: 10, fallback: true },
-  "claude-haiku-5-5": { label: "Haiku 5.5 · almost free, less accurate", input: 0.1, output: 0.5, fallback: false },
+  "claude-haiku-5-5": {
+    label: "Haiku 5.5 · fastest, about $0.002 a scan",
+    input: 0.1,
+    output: 0.5,
+    fallback: false,
+    thinking: { type: "disabled" },
+  },
+  "claude-sonnet-5-5": {
+    label: "Sonnet 5.5 · about $0.03 a scan",
+    input: 2,
+    output: 10,
+    fallback: true,
+    thinking: { type: "between_tools" }, // no tools here, so no thinking
+  },
+  "claude-opus-5-5": {
+    label: "Opus 5.5 · best at hard-to-read menus, about $0.08",
+    input: 4,
+    output: 20,
+    fallback: true,
+  },
 };
-export const DEFAULT_MODEL = "claude-opus-5-5";
-export const EFFORTS = ["low", "medium", "high"];
-export const DEFAULT_EFFORT = "low";
+export const DEFAULT_MODEL = "claude-haiku-5-5";
+export const EFFORT = "low";
 
 // Fixed vocabulary, so the phone can filter dishes without another API call.
 export const TAGS = [
@@ -23,19 +41,19 @@ export const TAGS = [
   "spicy", "fried", "raw", "sweet",
   "starter", "main", "side", "dessert", "to_share",
 ];
+export const COURSE_TAGS = ["starter", "main", "side", "dessert"];
 
 const NULLABLE_STRING = { anyOf: [{ type: "string" }, { type: "null" }] };
 
+// Output tokens are most of the cost and the wait, and every key repeats once per dish. So each
+// dish carries only what the phone shows or filters on: no printed description, no menu section.
 const ITEM_SCHEMA = {
   type: "object",
   properties: {
     id: { type: "string" },
     name: { type: "string" },
     english_name: NULLABLE_STRING,
-    section: { type: "string" },
-    description: { type: "string" },
     price: { anyOf: [{ type: "number" }, { type: "null" }] },
-    price_text: { type: "string" },
     ingredients: { type: "array", items: { type: "string" } },
     tags: { type: "array", items: { type: "string", enum: TAGS } },
     score: { type: "integer" },
@@ -58,8 +76,8 @@ const ITEM_SCHEMA = {
     standout: { type: "boolean" },
   },
   required: [
-    "id", "name", "english_name", "section", "description", "price", "price_text",
-    "ingredients", "tags", "score", "reason", "conflict", "modification", "standout",
+    "id", "name", "english_name", "price", "ingredients", "tags", "score", "reason", "conflict",
+    "modification", "standout",
   ],
   additionalProperties: false,
 };
@@ -82,47 +100,61 @@ export const SYSTEM_PROMPT = `You are Forkcast, a personal menu advisor. The din
 and wants to decide fast. You get photos of the menu, the diner's taste profile, and their wishes \
 for today. Read the whole menu and score every dish for this diner, so that they miss nothing good.
 
+How to judge fit, strongest evidence first:
+1. Past orders and how they rated them.
+2. Dishes they loved, liked, found just OK, or disliked in the swipe game. "Liked X (without \
+cheese)" means they like the dish but not that ingredient.
+3. Their 0–5 ratings of proteins, dishes, desserts, cuisines and flavors.
+Compare each menu dish to the closest dishes in that evidence.
+
 Rules for the items list:
-- Include every food item on every photo, desserts too. Leave out drinks.
-- Give each item a short unique id: "1", "2", "3", and so on, in menu order.
-- name: the name exactly as printed. english_name: an English translation if the menu is not in \
-English, else null.
-- section: the menu heading the item is under (for example "Starters"). description: the printed \
-description, or "" if there is none.
+- Include every food item on every photo, desserts too. Leave out drinks. Keep menu order.
+- id: "1", "2", "3", and so on. name: the name exactly as printed. english_name: an English \
+translation if the menu is not in English, else null.
 - price: the price as a plain number in the menu currency. If there are several sizes, use the \
-smallest. If no price is shown, null. price_text: the price as printed, or "".
-- ingredients: the main ingredients, printed or strongly implied by the dish, lowercase, at most 8.
-- tags: every tag from this list that applies: ${TAGS.join(", ")}. Be careful with allergen tags \
-(dairy, gluten, nuts, peanuts, soy, sesame): add them when the dish usually contains them.
-- score: an integer from 0 to 100 for how well the dish fits this diner. Use the ratings: 5 means \
-loves, 3 neutral, 0 dislikes. Spread the scores, so the best dishes stand out.
-- modification: when a dish hits a "never eat" item or an "avoid today" item, check if the kitchen \
-can leave that part out and the dish still works: a topping, a garnish, a side, a sauce, cheese \
-on a pizza or a burger, egg on a ramen. If yes, set modification: ask is what to tell the waiter, \
-short (for example "No mozzarella" or "No egg, sauce on the side"), and resolves lists the exact \
-words from the diner's lists that the change fixes. Then score the dish as the diner would get \
-it, with the change. Otherwise modification is null.
-- conflict: a dish that hits a "never eat" item that cannot be left out (the item is the core of \
-the dish, or it is cooked into the sauce or the dough) gets a score of 0 and a conflict text that \
-names the problem. Otherwise conflict is null.
-- reason: one short sentence (at most 15 words) that tells this diner why the score is high or low.
+smallest. If no price is shown, null.
+- ingredients: the main ingredients, printed or strongly implied, lowercase, at most 6. Name the \
+ones that matter for taste and allergies.
+- tags: every tag from this list that applies: ${TAGS.join(", ")}. Exactly one of starter, main, \
+side, dessert. Be careful with allergen tags (dairy, gluten, nuts, peanuts, soy, sesame): add them \
+when the dish usually contains them.
+- score: an integer from 0 to 100 for how well the dish fits this diner. Spread the scores, so the \
+best dishes stand out.
+- modification: when a dish has something from "never eat", "avoid today" or "prefers without", \
+check if the kitchen can leave that part out and the dish still works: a topping, a garnish, a \
+side, a sauce, cheese on a pizza or a burger, egg on a ramen. If yes, set modification: ask is \
+what to tell the waiter, short (for example "No mozzarella"), and resolves lists the exact words \
+from the diner's lists that the change fixes. Score the dish as the diner would get it, with the \
+change. Otherwise modification is null.
+- conflict: a dish that has a "never eat" item that cannot be left out (it is the core of the \
+dish, or it is cooked into the sauce or the dough) gets a score of 0 and a short conflict text \
+that names the problem. Otherwise null. A "prefers without" item that cannot be left out only \
+lowers the score.
+- reason: at most 12 words, for this diner. Name the evidence when you can ("like the carbonara \
+you loved").
 - standout: true only for dishes the menu marks as a signature, house special or chef's pick, or \
-dishes that are unusual for this kind of restaurant and a strong fit. These are the dishes the \
-diner must not miss.
+dishes that are unusual for this kind of restaurant and a strong fit.
 
 Then:
 - top_pick_ids: the ids of the 3 to 5 best dishes for today, best first. Respect today's budget \
 and today's exclusions here.
-- summary: at most 2 sentences that tell the diner what to order. If a starter or dessert is \
-worth it, say so.
+- summary: at most 2 short sentences that tell the diner what to order. If a starter or dessert \
+is worth it, say so.
 - currency: the currency symbol of the menu (for example "$", "€", "£"). cuisine: a few words.
 - restaurant: the restaurant name if a photo shows it, else null.
 
 If the photos do not show a menu, return an empty items list and say so in the summary.`;
 
-export class ScanError extends Error {}
+export class ScanError extends Error {
+  // usage: what the failed call still cost, when the API answered.
+  constructor(message, usage = null) {
+    super(message);
+    this.usage = usage;
+  }
+}
 
 const LEVELS = { 5: "Loves", 4: "Likes", 3: "Neutral", 2: "Not keen", 1: "Dislikes", 0: "Hates" };
+const ORDER_WORDS = { love: "loved it", like: "liked it", meh: "it was OK", nope: "did not like it" };
 
 // Group ratings by level and leave out neutral (3), so the prompt stays short.
 export function ratingsText(ratings = {}) {
@@ -134,8 +166,21 @@ export function ratingsText(ratings = {}) {
   return lines.join("\n") || "- No strong preferences.";
 }
 
+// profile.orders: [{ name, restaurant, cuisine, rating }], newest first. Only rated ones are used.
+export function ordersText(orders = []) {
+  return orders
+    .filter((order) => ORDER_WORDS[order.rating])
+    .slice(0, 20)
+    .map((order) => {
+      const place = [order.restaurant, order.cuisine].filter(Boolean).join(", ");
+      return `- ${order.name}${place ? ` (${place})` : ""}: ${ORDER_WORDS[order.rating]}`;
+    })
+    .join("\n");
+}
+
 export function buildUserText(profile = {}, today = {}) {
   const hardNo = profile.hard_no ?? [];
+  const without = profile.prefer_without ?? [];
   const avoid = today.avoid ?? [];
   const notes = (profile.notes ?? "").trim();
   const mood = (today.mood ?? "").trim();
@@ -143,13 +188,16 @@ export function buildUserText(profile = {}, today = {}) {
     "DINER TASTE PROFILE",
     `Diet: ${profile.diet || "none"}`,
     `Never eat (allergies or hard no): ${hardNo.length ? hardNo.join(", ") : "nothing"}`,
-    "Ratings:",
-    ratingsText(profile.ratings),
   ];
+  if (without.length) parts.push(`Prefers without (not an allergy, ask the kitchen when possible): ${without.join(", ")}`);
+  const orders = ordersText(profile.orders);
+  if (orders) parts.push("Past orders, newest first:", orders);
   const swipes = profile.swipes;
   if (swipes?.loved?.length) parts.push(`Dishes they love: ${swipes.loved.join(", ")}`);
   if (swipes?.liked?.length) parts.push(`Dishes they like: ${swipes.liked.join(", ")}`);
+  if (swipes?.okay?.length) parts.push(`Dishes they find just OK: ${swipes.okay.join(", ")}`);
   if (swipes?.disliked?.length) parts.push(`Dishes they dislike: ${swipes.disliked.join(", ")}`);
+  parts.push("Ratings:", ratingsText(profile.ratings));
   if (notes) parts.push(`Notes from the diner: ${notes}`);
   parts.push(
     "",
@@ -163,7 +211,8 @@ export function buildUserText(profile = {}, today = {}) {
 }
 
 // images: [{ mediaType: "image/jpeg", data: "<base64>" }]
-export function buildRequest({ images, profile, today, model = DEFAULT_MODEL, effort = DEFAULT_EFFORT }) {
+export function buildRequest({ images, profile, today, model = DEFAULT_MODEL }) {
+  const config = MODELS[model] ?? {};
   const body = {
     model,
     max_tokens: 16000,
@@ -180,10 +229,11 @@ export function buildRequest({ images, profile, today, model = DEFAULT_MODEL, ef
         ],
       },
     ],
-    output_config: { effort, format: { type: "json_schema", schema: RESULT_SCHEMA } },
+    output_config: { effort: EFFORT, format: { type: "json_schema", schema: RESULT_SCHEMA } },
   };
+  if (config.thinking) body.thinking = config.thinking;
   const betas = [];
-  if (MODELS[model]?.fallback) {
+  if (config.fallback) {
     // On a rare safety refusal, the API retries on another model in the same call.
     body.fallbacks = "default";
     betas.push(FALLBACK_BETA);
@@ -198,23 +248,34 @@ export function estimateCostUsd(model, inputTokens, outputTokens) {
   return Math.round(usd * 10_000) / 10_000;
 }
 
-// Turn an API message into the result the UI shows.
-export function parseMessage(message, model) {
-  if (message.stop_reason === "refusal") throw new ScanError("Claude declined to read these photos.");
-  if (message.stop_reason === "max_tokens") {
-    throw new ScanError("The menu is too long for one scan. Scan fewer pages at a time.");
-  }
-  const text = message.content.find((block) => block.type === "text")?.text;
-  if (!text) throw new ScanError("Claude sent back no answer. Try again.");
-  const result = JSON.parse(text);
-  const { input_tokens: inputTokens, output_tokens: outputTokens } = message.usage;
-  result.usage = {
-    model: message.model,
+// What the call cost. The answering model sets the price: a fallback can answer on another model.
+export function usageOf(message, requestedModel) {
+  const model = MODELS[message.model] ? message.model : requestedModel;
+  const { input_tokens: inputTokens = 0, output_tokens: outputTokens = 0 } = message.usage ?? {};
+  return {
+    model: message.model ?? requestedModel,
     input_tokens: inputTokens,
     output_tokens: outputTokens,
     est_cost_usd: estimateCostUsd(model, inputTokens, outputTokens),
   };
-  return result;
+}
+
+// The running total of what the diner spent on scans. tally: { usd, scans, since } or null.
+export function addToTally(tally, usage, now = Date.now()) {
+  const base = tally ?? { usd: 0, scans: 0, since: now };
+  return { ...base, usd: base.usd + (usage?.est_cost_usd ?? 0), scans: base.scans + 1 };
+}
+
+// Turn an API message into the result the UI shows.
+export function parseMessage(message, model) {
+  const usage = usageOf(message, model);
+  if (message.stop_reason === "refusal") throw new ScanError("Claude declined to read these photos.", usage);
+  if (message.stop_reason === "max_tokens") {
+    throw new ScanError("The menu is too long for one scan. Scan fewer pages at a time.", usage);
+  }
+  const text = message.content.find((block) => block.type === "text")?.text;
+  if (!text) throw new ScanError("Claude sent back no answer. Try again.", usage);
+  return { ...JSON.parse(text), usage };
 }
 
 function errorFor(status, apiMessage) {
@@ -226,8 +287,8 @@ function errorFor(status, apiMessage) {
   return `Anthropic API error (${status}): ${apiMessage ?? "unknown"}`;
 }
 
-export async function scanMenu({ apiKey, images, profile, today, model, effort, fetchFn = fetch }) {
-  const { body, betas } = buildRequest({ images, profile, today, model, effort });
+export async function scanMenu({ apiKey, images, profile, today, model, fetchFn = fetch }) {
+  const { body, betas } = buildRequest({ images, profile, today, model });
   const headers = {
     "content-type": "application/json",
     "x-api-key": apiKey,

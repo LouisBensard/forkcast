@@ -31,12 +31,14 @@
   <main id="view-intro" class="view intro" hidden>
     <div class="intro-photos" id="intro-photos" aria-hidden="true"></div>
     <h1>Let's learn your taste</h1>
-    <p class="lead">Swipe through <span id="intro-count">50</span> dishes. It takes about two minutes.</p>
+    <p class="lead">Swipe through <span id="intro-count">30</span> dishes. It takes about a minute.
+      Each card is picked to learn the most from your last answers.</p>
     <ul class="intro-rules">
       <li><span class="rule like">→</span> Swipe right if you would order it</li>
       <li><span class="rule nope">←</span> Swipe left if it's not for you</li>
       <li><span class="rule love">↑</span> Swipe up if you love it</li>
-      <li><span class="rule skip">?</span> Tap "Never tried" to skip</li>
+      <li><span class="rule skip">↓</span> Swipe down if it's just OK</li>
+      <li><span class="rule but">✎</span> Tap "Yes, but…" to like it without something (pizza, no cheese)</li>
     </ul>
     <div class="sticky-cta stack">
       <button class="primary" id="start-swipes" type="button">Start swiping</button>
@@ -55,9 +57,25 @@
     <div class="deck" id="deck"></div>
     <div class="swipe-buttons">
       <button class="round nope" id="swipe-nope" type="button" aria-label="Not for me">✕</button>
-      <button class="round skip" id="swipe-skip" type="button">Never<br>tried</button>
-      <button class="round love" id="swipe-love" type="button" aria-label="Love it">♥</button>
+      <button class="round meh" id="swipe-meh" type="button" aria-label="It's OK">Meh</button>
+      <button class="round but" id="swipe-but" type="button" aria-label="Yes, but without something">Yes,<br>but…</button>
       <button class="round like" id="swipe-like" type="button" aria-label="I would order it">✓</button>
+      <button class="round love" id="swipe-love" type="button" aria-label="Love it">♥</button>
+    </div>
+    <button class="link small never" id="swipe-skip" type="button">Never tried it</button>
+
+    <div class="sheet" id="but-sheet" role="dialog" aria-labelledby="but-title" hidden>
+      <h2 id="but-title">What would you leave out?</h2>
+      <p class="hint" id="but-dish"></p>
+      <div class="chips" id="but-chips"></div>
+      <form class="add-row" id="but-add">
+        <input type="text" placeholder="Something else" aria-label="Something else to leave out">
+        <button type="submit" class="ghost">Add</button>
+      </form>
+      <div class="sheet-actions">
+        <button class="ghost" id="but-cancel" type="button">Cancel</button>
+        <button class="primary" id="but-done" type="button" disabled>Pick what to leave out</button>
+      </div>
     </div>
   </main>
 
@@ -83,10 +101,21 @@
       </form>
     </section>
 
+    <section class="card">
+      <h2>I usually ask without</h2>
+      <p class="hint">Not an allergy. Forkcast keeps these dishes, and tells you what to ask the kitchen to leave out.</p>
+      <div class="chips" id="prefer-without"></div>
+      <form class="add-row" id="prefer-without-add">
+        <input type="text" placeholder="Add another (e.g. capers)" aria-label="Add something you prefer without">
+        <button type="submit" class="ghost">Add</button>
+      </form>
+    </section>
+
     <details class="card swipe-summary" id="swipe-summary" hidden>
       <summary id="swipe-summary-title">From your swipes</summary>
       <p class="hint"><strong>Love:</strong> <span id="swipe-loved"></span></p>
       <p class="hint"><strong>Like:</strong> <span id="swipe-liked"></span></p>
+      <p class="hint"><strong>Just OK:</strong> <span id="swipe-okay"></span></p>
       <p class="hint"><strong>Not for you:</strong> <span id="swipe-disliked"></span></p>
     </details>
 
@@ -126,12 +155,15 @@
         <span>Model</span>
         <select id="model"></select>
       </label>
-      <label class="field">
-        <span>Thinking effort (low is fastest)</span>
-        <select id="effort"></select>
-      </label>
-      <p class="hint">About $0.09 a scan on Opus, $0.05 on Sonnet, $0.002 on Haiku, for a one-page menu.
-        Every result shows its real cost.</p>
+      <p class="hint">Haiku is the fastest and costs almost nothing. Switch to Opus for handwritten or
+        hard-to-read menus. Prices are for a one-page menu. Every result shows its real cost.</p>
+    </section>
+
+    <section class="card">
+      <h2>Spent on Claude</h2>
+      <p class="spend-total" id="spend-total"></p>
+      <p class="hint">Counted on this phone from each scan's token count. Your Anthropic bill is the exact number.</p>
+      <button class="link small" id="reset-spend" type="button">Start again from $0</button>
     </section>
 
     <div class="sticky-cta">
@@ -143,6 +175,12 @@
   <main id="view-scan" class="view" hidden>
     <h1>Snap the menu</h1>
     <p class="lead">One photo per page, up to 4. Get the whole page in, flat and sharp.</p>
+
+    <section class="card rate-card" id="rate-card" hidden>
+      <h2>How was it?</h2>
+      <p class="hint">Your ratings of real meals teach Forkcast the most.</p>
+      <ul class="rate-list" id="rate-list"></ul>
+    </section>
 
     <div class="photos" id="photos"></div>
     <div class="photo-actions">
@@ -182,6 +220,7 @@
       <button class="link" id="last-results" type="button" hidden>See the last menu I scanned</button>
       <button class="link" id="demo" type="button">Try a sample menu</button>
     </div>
+    <p class="usage" id="spend-line"></p>
 
     <div class="sticky-cta">
       <button class="primary" id="go" type="button" disabled>Rank this menu</button>

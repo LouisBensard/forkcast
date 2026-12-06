@@ -358,6 +358,41 @@ input:focus-visible, textarea:focus-visible, select:focus-visible, button:focus-
 
 .usage { color: var(--muted); font-size: 0.75rem; text-align: center; margin-top: 24px; }
 
+.dish-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 8px; }
+.dish-foot .hint { margin: 0; font-size: 0.8rem; }
+.order {
+  flex-shrink: 0;
+  margin-left: auto;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  border-radius: 999px;
+  padding: 5px 12px;
+  font-size: 0.8rem;
+  font-weight: 650;
+  color: var(--muted);
+  cursor: pointer;
+}
+.order[aria-pressed="true"] { background: var(--great-soft); border-color: var(--great); color: var(--great); }
+
+/* rate past orders, and the spend total */
+.rate-card h2 { margin-bottom: 2px; }
+.rate-list { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 12px; }
+.rate-row { display: grid; gap: 6px; padding-top: 12px; border-top: 1px solid var(--line); }
+.rate-row:first-child { padding-top: 0; border-top: 0; }
+.rate-dish .hint { display: block; margin: 0; font-size: 0.8rem; }
+.rate-buttons { display: flex; align-items: center; gap: 6px; }
+.rate {
+  width: 44px;
+  height: 40px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg);
+  font-size: 1.25rem;
+  cursor: pointer;
+}
+.rate-buttons .link { margin-left: auto; color: var(--muted); }
+.spend-total { font-size: 1.3rem; font-weight: 700; margin: 4px 0; }
+
 /* ---------- swipe game ---------- */
 .intro { text-align: center; }
 .intro-photos { position: relative; width: 270px; height: 210px; margin: 18px auto 10px; }
@@ -375,11 +410,13 @@ input:focus-visible, textarea:focus-visible, select:focus-visible, button:focus-
 .intro-photos img:nth-child(2) { left: 65px; top: 0; z-index: 1; }
 .intro-photos img:nth-child(3) { right: 0; transform: rotate(10deg); }
 .intro-rules { list-style: none; padding: 0; margin: 20px auto; max-width: 320px; text-align: left; display: grid; gap: 12px; }
+.intro-rules li { display: flex; align-items: center; }
 .rule {
   display: inline-grid;
   place-items: center;
   width: 34px;
   height: 34px;
+  flex-shrink: 0;
   margin-right: 10px;
   border-radius: 50%;
   font-weight: 800;
@@ -388,6 +425,7 @@ input:focus-visible, textarea:focus-visible, select:focus-visible, button:focus-
 .rule.nope { background: var(--nope-soft); color: var(--nope); }
 .rule.love { background: var(--accent-soft); color: var(--accent); }
 .rule.skip { background: var(--skip-soft); color: var(--skip); }
+.rule.but { background: var(--ok-soft); color: var(--ok); }
 .sticky-cta.stack { flex-direction: column; align-items: center; gap: 2px; }
 
 .view.swipe {
@@ -454,13 +492,14 @@ input:focus-visible, textarea:focus-visible, select:focus-visible, button:focus-
 .stamp.like { left: 22px; color: var(--great); transform: rotate(-14deg); }
 .stamp.nope { right: 22px; color: var(--nope); transform: rotate(14deg); }
 .stamp.love { left: 50%; top: 40%; color: var(--accent); transform: translateX(-50%) rotate(-6deg); }
+.stamp.meh { left: 50%; top: 20%; color: var(--skip); transform: translateX(-50%) rotate(4deg); }
 
-.swipe-buttons { display: flex; justify-content: center; align-items: center; gap: 14px; padding-top: 14px; }
+.swipe-buttons { display: flex; justify-content: center; align-items: center; gap: 10px; padding-top: 14px; }
 .round {
   display: grid;
   place-items: center;
-  width: 62px;
-  height: 62px;
+  width: 60px;
+  height: 60px;
   padding: 0;
   border-radius: 50%;
   border: 2px solid var(--line);
@@ -474,6 +513,30 @@ input:focus-visible, textarea:focus-visible, select:focus-visible, button:focus-
 .round.nope { color: var(--nope); border-color: var(--nope-soft); }
 .round.like { color: var(--great); border-color: var(--great-soft); }
 .round.love { color: var(--accent); border-color: var(--accent-soft); width: 54px; height: 54px; font-size: 1.4rem; }
-.round.skip { color: var(--muted); width: 54px; height: 54px; font-size: 0.68rem; line-height: 1.15; }
+.round.meh, .round.but { width: 54px; height: 54px; font-size: 0.72rem; line-height: 1.15; }
+.round.meh { color: var(--muted); }
+.round.but { color: var(--ok); border-color: var(--ok-soft); }
+.link.small { font-size: 0.85rem; min-height: 32px; margin: 0; }
+.link.never { align-self: center; margin-top: 6px; color: var(--muted); }
+
+/* "Yes, but…" sheet */
+.sheet {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 20;
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 20px 16px calc(16px + env(safe-area-inset-bottom));
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 22px 22px 0 0;
+  box-shadow: 0 -10px 40px rgb(0 0 0 / 55%);
+}
+.sheet h2 { margin: 0; font-size: 1.2rem; }
+.sheet .hint { margin: 2px 0 12px; }
+.sheet-actions { display: flex; gap: 10px; margin-top: 16px; }
+.sheet-actions .primary { flex: 1; }
 .swipe-summary > summary { cursor: pointer; font-weight: 650; }
 .swipe-summary[open] > summary { margin-bottom: 10px; }
