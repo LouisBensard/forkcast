@@ -4,7 +4,7 @@
   "type": "module",
   "description": "Snap a restaurant menu, get what to order ranked for your taste.",
   "scripts": {
-    "test": "node --test tests/",
+    "test": "node --test tests/*.test.js",
     "start": "python3 -m http.server 8000 --directory site"
   }
 }
