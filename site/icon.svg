@@ -1,7 +1,19 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" rx="14" fill="#6d28d9"/>
-  <g transform="translate(16 14) scale(1.1)" fill="#fff">
-    <path d="M6 1v8a4 4 0 0 0 3 3.9V31h2.4V12.9A4 4 0 0 0 14.4 9V1H12v8h-1V1H8.8v8h-1V1z"/>
-    <path d="M24 1c-2.4 1.5-3.8 5-3.8 9.2 0 2.6 1.1 4.1 2.7 4.7V31H25V1z" opacity=".7"/>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#8b5cf6"/>
+      <stop offset="1" stop-color="#4c1d95"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="14" fill="url(#bg)"/>
+  <!-- A fork whose tines rise like a ranking, and a spark on the best one. -->
+  <g transform="translate(6.3 6.9) scale(1.55)">
+    <g fill="#fff">
+      <rect x="7.2" y="12" width="2.6" height="7" rx="1.3"/>
+      <rect x="12.2" y="8" width="2.6" height="11" rx="1.3"/>
+      <rect x="17.2" y="4" width="2.6" height="15" rx="1.3"/>
+      <path d="M7.2 17H19.8V18C19.8 21 17.6 23 14.8 23.4V25L15.6 29A2.1 2.1 0 0 1 11.4 29L12.2 25V23.4C9.4 23 7.2 21 7.2 18Z"/>
+    </g>
+    <path d="M24 1.5q.5 2.6 3 3.1q-2.5 .5-3 3.1q-.5-2.6-3-3.1q2.5-.5 3-3.1z" fill="#fcd34d"/>
   </g>
 </svg>

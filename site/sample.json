@@ -2,13 +2,6 @@
  "restaurant": "Sample menu",
  "cuisine": "Italian trattoria",
  "currency": "$",
- "top_pick_ids": [
-  "6",
-  "2",
-  "8",
-  "5",
-  "13"
- ],
  "items": [
   {
    "id": "1",

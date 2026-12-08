@@ -1,7 +1,11 @@
 // Reads menu photos with Claude and scores every dish against one diner's taste profile.
-// The phone calls the Anthropic API directly with the diner's own key. No server.
+// Two ways to call Claude: the phone calls the Anthropic API directly with the diner's own key, or
+// it sends the photos and an invite code to the Forkcast server (server/proxy.js), which uses the
+// owner's key.
 
 export const API_URL = "https://api.anthropic.com/v1/messages";
+// The Forkcast server on Vercel. Empty until it is deployed: then the app hides the invite code.
+export const PROXY_URL = "";
 export const API_VERSION = "2026-10-21";
 export const FALLBACK_BETA = "server-side-fallback-2026-07-01";
 
@@ -88,10 +92,9 @@ export const RESULT_SCHEMA = {
     restaurant: NULLABLE_STRING,
     cuisine: { type: "string" },
     currency: { type: "string" },
-    top_pick_ids: { type: "array", items: { type: "string" } },
     items: { type: "array", items: ITEM_SCHEMA },
   },
-  required: ["restaurant", "cuisine", "currency", "top_pick_ids", "items"],
+  required: ["restaurant", "cuisine", "currency", "items"],
   additionalProperties: false,
 };
 
@@ -104,6 +107,9 @@ How to judge fit, strongest evidence first:
 2. Dishes they loved, liked, found just OK, or disliked in the swipe game. "Liked X (without \
 cheese)" means they like the dish but not that ingredient.
 3. Their 0–5 ratings of proteins, dishes, desserts, cuisines and flavors.
+4. Their favorites, best first, within one group. When two dishes fit equally well, the one with \
+the higher favorite gets the higher score: "chicken > beef" puts a chicken dish above a similar \
+beef dish.
 Compare each menu dish to the closest dishes in that evidence.
 
 Rules for the items list:
@@ -117,8 +123,9 @@ ones that matter for taste and allergies.
 - tags: every tag from this list that applies: ${TAGS.join(", ")}. Exactly one of starter, main, \
 side, dessert. Be careful with allergen tags (dairy, gluten, nuts, peanuts, soy, sesame): add them \
 when the dish usually contains them.
-- score: an integer from 0 to 100 for how well the dish fits this diner. Spread the scores, so the \
-best dishes stand out.
+- score: an integer from 0 to 100 for how well the dish fits this diner today, mood and budget \
+included. The app ranks dishes by this score alone, highest first, so a dish the diner would \
+rather eat must get a higher score. Spread the scores and avoid ties.
 - modification: when a dish has something from "never eat" or "avoid today", \
 check if the kitchen can leave that part out and the dish still works: a topping, a garnish, a \
 side, a sauce, cheese on a pizza or a burger, egg on a ramen. If yes, set modification: ask is \
@@ -134,8 +141,6 @@ you loved").
 dishes that are unusual for this kind of restaurant and a strong fit.
 
 Then:
-- top_pick_ids: the ids of the 3 to 5 best dishes for today, best first. Respect today's budget \
-and today's exclusions here.
 - currency: the currency symbol of the menu (for example "$", "€", "£"). cuisine: a few words.
 - restaurant: the restaurant name if a photo shows it, else null.
 
@@ -192,6 +197,10 @@ export function buildUserText(profile = {}, today = {}) {
   if (swipes?.okay?.length) parts.push(`Dishes they find just OK: ${swipes.okay.join(", ")}`);
   if (swipes?.disliked?.length) parts.push(`Dishes they dislike: ${swipes.disliked.join(", ")}`);
   parts.push("Ratings:", ratingsText(profile.ratings));
+  const favorites = Object.entries(profile.favorites ?? {}).filter(([, items]) => items.length >= 2);
+  if (favorites.length) {
+    parts.push("Favorites, best first:", ...favorites.map(([group, items]) => `- ${group}: ${items.join(" > ")}`));
+  }
   if (notes) parts.push(`Notes from the diner: ${notes}`);
   parts.push(
     "",
@@ -277,37 +286,47 @@ function errorFor(status, apiMessage) {
   if (status === 403) return "This API key may not use this model. Check it in Settings.";
   if (status === 429) return "Rate limited by Anthropic. Wait a minute and try again.";
   if (status === 400) return `Anthropic rejected the request: ${apiMessage ?? "bad request"}`;
+  if (status === 413) return "The photos are too large. Remove a page and try again.";
   if (status === 529 || status >= 500) return "Anthropic is busy right now. Try again in a moment.";
   return `Anthropic API error (${status}): ${apiMessage ?? "unknown"}`;
 }
 
-export async function scanMenu({ apiKey, images, profile, today, model, fetchFn = fetch }) {
-  const { body, betas } = buildRequest({ images, profile, today, model });
-  const headers = {
-    "content-type": "application/json",
-    "x-api-key": apiKey,
-    "anthropic-version": API_VERSION,
-    // Needed for calls from a browser. The key is the diner's own and stays on their phone.
-    "anthropic-dangerous-direct-browser-access": "true",
-  };
-  if (betas.length) headers["anthropic-beta"] = betas.join(",");
+// With apiKey, the phone calls Anthropic. Without it, the invite code goes to the Forkcast server.
+export async function scanMenu({ apiKey, invite, images, profile, today, model, fetchFn = fetch }) {
+  let url;
+  let init;
+  if (apiKey) {
+    const { body, betas } = buildRequest({ images, profile, today, model });
+    const headers = {
+      "content-type": "application/json",
+      "x-api-key": apiKey,
+      "anthropic-version": API_VERSION,
+      // Needed for calls from a browser. The key is the diner's own and stays on their phone.
+      "anthropic-dangerous-direct-browser-access": "true",
+    };
+    if (betas.length) headers["anthropic-beta"] = betas.join(",");
+    url = API_URL;
+    init = { headers, body: JSON.stringify(body) };
+  } else {
+    url = PROXY_URL;
+    init = {
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ invite, images, profile, today, model }),
+    };
+  }
 
   let response;
   try {
-    response = await fetchFn(API_URL, {
-      method: "POST",
-      headers,
-      body: JSON.stringify(body),
-      signal: AbortSignal.timeout(180_000),
-    });
+    response = await fetchFn(url, { method: "POST", ...init, signal: AbortSignal.timeout(180_000) });
   } catch (error) {
     if (error.name === "TimeoutError") throw new ScanError("Claude took too long. Try again.");
-    throw new ScanError("No connection to Anthropic. Check your network.");
+    throw new ScanError(apiKey ? "No connection to Anthropic. Check your network." : "No connection to Forkcast. Check your network.");
   }
   const json = await response.json().catch(() => ({}));
   if (!response.ok) {
-    console.warn("Anthropic API error", response.status, response.headers.get("request-id"), json);
+    console.warn("Scan error", response.status, response.headers.get("request-id"), json);
+    if (json.error?.type === "forkcast") throw new ScanError(json.error.message);
     throw new ScanError(errorFor(response.status, json.error?.message));
   }
-  return parseMessage(json, body.model);
+  return parseMessage(json, model ?? DEFAULT_MODEL);
 }

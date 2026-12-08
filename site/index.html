@@ -80,6 +80,22 @@
     </div>
   </main>
 
+  <!-- 0c. This or that: puts tied favorites in order -->
+  <main id="view-duel" class="view duel" hidden>
+    <p class="eyebrow" id="duel-group"></p>
+    <h1>Which would you rather order?</h1>
+    <p class="lead">You rated both the same. Pick one, so Forkcast knows which comes first.</p>
+    <div class="duel-choices">
+      <button class="duel-choice" id="duel-a" type="button"></button>
+      <span class="duel-or" aria-hidden="true">or</span>
+      <button class="duel-choice" id="duel-b" type="button"></button>
+    </div>
+    <div class="links">
+      <button class="link" id="duel-same" type="button">Can't choose</button>
+      <button class="link" id="duel-skip" type="button">Skip the rest</button>
+    </div>
+  </main>
+
   <!-- 1. Taste profile -->
   <main id="view-profile" class="view" hidden>
     <h1 id="profile-title">What do you like to eat?</h1>
@@ -110,6 +126,12 @@
       <p class="hint"><strong>Not for you:</strong> <span id="swipe-disliked"></span></p>
     </details>
 
+    <section class="card">
+      <h2>Favorites, in order</h2>
+      <div id="favorites-list"></div>
+      <button class="link small" id="rank-favorites" type="button">Put my favorites in order</button>
+    </section>
+
     <div class="legend" aria-hidden="true">
       <span>0 hate</span><span>3 neutral</span><span>5 love</span>
     </div>
@@ -128,7 +150,14 @@
   <!-- Settings -->
   <main id="view-settings" class="view" hidden>
     <h1>Settings</h1>
-    <p class="lead">Forkcast calls Claude straight from your phone, with your own Anthropic API key.</p>
+    <p class="lead" id="settings-lead">Forkcast calls Claude straight from your phone, with your own Anthropic API key.</p>
+
+    <section class="card" id="invite-card" hidden>
+      <h2>Invite code</h2>
+      <input type="text" id="invite-code" autocomplete="off" autocapitalize="off" spellcheck="false"
+             placeholder="for example anna-7f3k" aria-label="Invite code">
+      <p class="hint spaced">Got a code from a friend? Enter it to scan without an API key.</p>
+    </section>
 
     <section class="card">
       <h2>Anthropic API key</h2>
@@ -203,7 +232,7 @@
     </section>
 
     <p class="notice" id="no-key" hidden>
-      Add your Anthropic API key to scan a menu.
+      <span id="no-key-text">Add your Anthropic API key to scan a menu.</span>
       <button class="link" id="no-key-link" type="button">Open settings</button>
     </p>
     <p class="error" id="scan-error" hidden></p>
@@ -270,9 +299,14 @@
   </main>
 
   <svg width="0" height="0" style="position:absolute" aria-hidden="true">
-    <symbol id="fork" viewBox="0 0 32 32">
-      <path d="M10 3v8a4 4 0 0 0 3 3.9V29h2V14.9A4 4 0 0 0 18 11V3h-2v8h-1V3h-2v8h-1V3z" fill="currentColor"/>
-      <path d="M24 3c-2.2 1.4-3.5 4.6-3.5 8.5 0 2.4 1 3.8 2.5 4.3V29h2V3z" fill="currentColor" opacity=".55"/>
+    <symbol id="fork" viewBox="2 1 30 30">
+      <g fill="currentColor">
+        <rect x="7.2" y="12" width="2.6" height="7" rx="1.3"/>
+        <rect x="12.2" y="8" width="2.6" height="11" rx="1.3"/>
+        <rect x="17.2" y="4" width="2.6" height="15" rx="1.3"/>
+        <path d="M7.2 17H19.8V18C19.8 21 17.6 23 14.8 23.4V25L15.6 29A2.1 2.1 0 0 1 11.4 29L12.2 25V23.4C9.4 23 7.2 21 7.2 18Z"/>
+      </g>
+      <path d="M24 1.5q.5 2.6 3 3.1q-2.5 .5-3 3.1q-.5-2.6-3-3.1q2.5-.5 3-3.1z" fill="#fcd34d"/>
     </symbol>
   </svg>
 

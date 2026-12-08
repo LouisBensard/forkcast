@@ -65,7 +65,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
   letter-spacing: -0.01em;
   cursor: pointer;
 }
-.brand svg { width: 26px; height: 26px; color: var(--accent); }
+.brand svg { width: 30px; height: 30px; color: var(--accent); }
 .top-actions { display: flex; gap: 8px; }
 .ghost.icon { width: 44px; padding: 0; }
 .ghost.icon svg { width: 20px; height: 20px; }
@@ -542,3 +542,25 @@ input:focus-visible, textarea:focus-visible, select:focus-visible, button:focus-
 .sheet-actions .primary { flex: 1; }
 .swipe-summary > summary { cursor: pointer; font-weight: 650; }
 .swipe-summary[open] > summary { margin-bottom: 10px; }
+
+/* This or that */
+.duel .eyebrow { text-transform: uppercase; letter-spacing: 0.08em; font-weight: 650; color: var(--accent); }
+.duel-choices { display: grid; gap: 12px; margin: 24px 0 20px; }
+.duel-choice {
+  min-height: 96px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 1.4rem;
+  font-weight: 700;
+  box-shadow: var(--shadow);
+  cursor: pointer;
+}
+.duel-choice:active { transform: scale(0.98); border-color: var(--accent); }
+.duel-or { text-align: center; color: var(--muted); font-size: 0.875rem; }
+
+/* Favorites card on the profile */
+.favorite-row { margin: 0 0 8px; }
+.favorite-row strong { display: block; font-size: 0.8rem; color: var(--muted); font-weight: 600; }

@@ -1,16 +1,22 @@
 // Forkcast phone UI. No framework: seven views, state in localStorage.
 
-import { COURSE_TAGS, DEFAULT_MODEL, MODELS, addToTally, scanMenu } from "./claude.js?v=__V__";
-import { activeAsk, hiddenReason } from "./filters.js?v=__V__";
+import { COURSE_TAGS, DEFAULT_MODEL, MODELS, PROXY_URL, addToTally, scanMenu } from "./claude.js?v=__V__";
+import { activeAsk, hiddenReason, rankItems } from "./filters.js?v=__V__";
 import {
   DECK_SIZE,
   MIN_SWIPES_TO_FINISH,
   RATING_GROUPS,
   RATING_KEYS,
+  createSorter,
+  currentFavorites,
+  favoriteCandidates,
   learnRatings,
   neutralRatings,
   nextDish,
   leftOut,
+  sorterAnswer,
+  sorterQuestion,
+  sorterResult,
   swipeSummary,
 } from "./taste.js?v=__V__";
 
@@ -46,7 +52,11 @@ const KEYS = {
 const SETTINGS_VERSION = 2;
 const MAX_ORDERS = 100;
 const MAX_PHOTOS = 4;
-const MAX_EDGE = 2048; // px. Sharp enough to read small print. Image input is a small part of the cost.
+// Photo size. 2048 px reads small print well. The invite-code server takes at most 4.5 MB per scan,
+// so each photo must stay under PHOTO_BUDGET: 4 photos are about 4 MB once base64-encoded.
+// A photo over budget is encoded again at the next smaller edge.
+const PHOTO_EDGES = [2048, 1792, 1568, 1280, 1024]; // px, long edge
+const PHOTO_BUDGET = 750_000; // bytes of JPEG per photo
 
 // ---------- storage (never throws) ----------
 function load(key) {
@@ -209,7 +219,7 @@ function swipeCard(dish) {
 // Picks cards as the game goes: the current one, the one under it, and one to preload.
 function fillDeck() {
   while (shown.length < Math.min(DECK_SIZE, position + 3)) {
-    const dish = nextDish(shown, skipped);
+    const dish = nextDish(shown, votes, skipped);
     if (!dish) break;
     shown.push(dish);
   }
@@ -352,7 +362,8 @@ function finishSwipes() {
     swipes: swipeSummary(votes),
     hard_no: [...new Set([...(base.hard_no ?? []), ...leftOut(votes)])],
   };
-  openProfile(learned, Object.keys(votes).length);
+  const count = Object.keys(votes).length;
+  startDuels(learned, () => openProfile(learned, count));
 }
 
 $("start-swipes").addEventListener("click", startSwipes);
@@ -371,12 +382,84 @@ document.addEventListener("keydown", (event) => {
   }
 });
 
+// ---------- 0c. this or that: puts tied favorites in order ----------
+const MAX_DUEL_QUESTIONS = 6; // about 15 seconds. Groups left after that keep their rating order.
+let duel = null; // { profile, groups, index, sorter, question, asked, then }
+
+// Asks the questions for every group, saves the order in profile.favorites, then calls then().
+function startDuels(profile, then) {
+  profile.favorites = {};
+  duel = { profile, groups: favoriteCandidates(profile.ratings), index: 0, sorter: null, question: null, asked: 0, then };
+  nextDuel();
+}
+
+function nextDuel() {
+  while (duel.index < duel.groups.length) {
+    const group = duel.groups[duel.index];
+    duel.sorter ??= createSorter(group.items, duel.profile.ratings);
+    duel.question = sorterQuestion(duel.sorter);
+    if (duel.question && duel.asked >= MAX_DUEL_QUESTIONS) return skipDuels();
+    if (duel.question) {
+      duel.asked += 1;
+      return showDuel(group.title, duel.question);
+    }
+    duel.profile.favorites[group.title] = sorterResult(duel.sorter);
+    duel.index += 1;
+    duel.sorter = null;
+  }
+  endDuels();
+}
+
+function endDuels() {
+  const { then } = duel;
+  duel = null;
+  then();
+}
+
+const capitalize = (text) => text[0].toUpperCase() + text.slice(1);
+
+function showDuel(title, pair) {
+  $("duel-group").textContent = title;
+  // Random sides, so tapping the top button every time does not decide the order.
+  const [first, second] = Math.random() < 0.5 ? pair : [pair[1], pair[0]];
+  for (const [id, item] of [["duel-a", first], ["duel-b", second]]) {
+    $(id).textContent = capitalize(item);
+    $(id).dataset.item = item;
+  }
+  showView("duel");
+}
+
+for (const id of ["duel-a", "duel-b"]) {
+  $(id).addEventListener("click", () => {
+    if (!duel?.question) return;
+    sorterAnswer(duel.sorter, $(id).dataset.item === duel.question[0]);
+    nextDuel();
+  });
+}
+$("duel-same").addEventListener("click", () => {
+  if (!duel?.question) return;
+  sorterAnswer(duel.sorter, false); // a tie keeps the item already placed first
+  nextDuel();
+});
+// The order so far for the current group; the groups after it keep their rating order.
+function skipDuels() {
+  for (const [index, group] of duel.groups.entries()) {
+    if (index < duel.index) continue;
+    duel.profile.favorites[group.title] = index === duel.index && duel.sorter ? sorterResult(duel.sorter) : group.items;
+  }
+  endDuels();
+}
+
+$("duel-skip").addEventListener("click", () => duel && skipDuels());
+
 // ---------- 1. taste profile ----------
 let profileDraft;
+let profileLearnedFrom = 0;
 
 // draft: a profile to edit instead of the saved one (after the swipe game). learnedFrom: number of swipes.
 function openProfile(draft = null, learnedFrom = 0) {
   profileDraft = { ...defaultProfile(), ...structuredClone(draft ?? loadProfile() ?? {}) };
+  profileLearnedFrom = learnedFrom;
   // Keep only today's rating items: new ones start at 3, retired ones ("desserts") go away.
   profileDraft.ratings = Object.fromEntries(RATING_KEYS.map((item) => [item, profileDraft.ratings[item] ?? 3]));
 
@@ -415,8 +498,29 @@ function openProfile(draft = null, learnedFrom = 0) {
     ),
   );
   $("notes").value = profileDraft.notes;
+  drawFavorites();
   showView("profile");
 }
+
+function drawFavorites() {
+  const favorites = currentFavorites(profileDraft.favorites, profileDraft.ratings);
+  const rows = Object.entries(favorites).map(([title, items]) =>
+    el("p", { className: "favorite-row" }, el("strong", { textContent: title }), items.map(capitalize).join(" › ")),
+  );
+  const empty = el("p", {
+    className: "hint",
+    textContent: "None yet. When two things in a group are both 4 or 5, a few quick questions put them in order.",
+  });
+  $("favorites-list").replaceChildren(...(rows.length ? rows : [empty]));
+  $("rank-favorites").hidden = favoriteCandidates(profileDraft.ratings).length === 0;
+  $("rank-favorites").textContent = rows.length ? "Ask me again" : "Put my favorites in order";
+}
+
+$("rank-favorites").addEventListener("click", () => {
+  profileDraft.notes = $("notes").value.trim();
+  const draft = profileDraft;
+  startDuels(draft, () => openProfile(draft, profileLearnedFrom));
+});
 
 function ratingRow(item) {
   const dots = el("div", { className: "dots", role: "radiogroup" });
@@ -435,6 +539,7 @@ function ratingRow(item) {
     dot.addEventListener("click", () => {
       profileDraft.ratings[item] = value;
       draw();
+      drawFavorites();
     });
     dots.append(dot);
   }
@@ -445,15 +550,21 @@ function ratingRow(item) {
 $("save-profile").addEventListener("click", () => {
   profileDraft.notes = $("notes").value.trim();
   save(KEYS.profile, profileDraft);
-  if (settings().apiKey) openScan();
+  if (canScan()) openScan();
   else openSettings();
 });
 
-// ---------- settings: API key, model, spend ----------
+// ---------- settings: invite code or API key, model, spend ----------
 function settings() {
   const saved = load(KEYS.settings) ?? {};
   const model = saved.v === SETTINGS_VERSION && MODELS[saved.model] ? saved.model : DEFAULT_MODEL;
-  return { apiKey: saved.apiKey ?? "", model };
+  return { apiKey: saved.apiKey ?? "", invite: saved.invite ?? "", model };
+}
+
+// An own API key, or an invite code for the Forkcast server once it is deployed.
+function canScan() {
+  const { apiKey, invite } = settings();
+  return Boolean(apiKey || (PROXY_URL && invite));
 }
 
 function spendText() {
@@ -469,6 +580,11 @@ function recordSpend(usage) {
 
 function openSettings() {
   const current = settings();
+  $("invite-card").hidden = !PROXY_URL;
+  $("settings-lead").textContent = PROXY_URL
+    ? "Scan with an invite code, or with your own Anthropic API key."
+    : "Forkcast calls Claude straight from your phone, with your own Anthropic API key.";
+  $("invite-code").value = current.invite;
   $("api-key").value = current.apiKey;
   $("api-key").type = "password";
   $("model").replaceChildren(
@@ -490,7 +606,12 @@ $("reset-spend").addEventListener("click", () => {
 });
 
 $("save-settings").addEventListener("click", () => {
-  save(KEYS.settings, { v: SETTINGS_VERSION, apiKey: $("api-key").value.trim(), model: $("model").value });
+  save(KEYS.settings, {
+    v: SETTINGS_VERSION,
+    invite: $("invite-code").value.trim(),
+    apiKey: $("api-key").value.trim(),
+    model: $("model").value,
+  });
   if (load(KEYS.profile)) openScan();
   else openIntro();
 });
@@ -552,7 +673,10 @@ function openScan() {
   drawRateCard();
   $("scan-error").hidden = true;
   $("last-results").hidden = !load(KEYS.result);
-  $("no-key").hidden = Boolean(settings().apiKey);
+  $("no-key").hidden = canScan();
+  $("no-key-text").textContent = PROXY_URL
+    ? "Add an invite code or your Anthropic API key to scan a menu."
+    : "Add your Anthropic API key to scan a menu.";
   $("spend-line").textContent = `Spent on Claude so far: ${spendText()}`;
   showView("scan");
 }
@@ -570,22 +694,30 @@ function drawPhotos() {
       return el("figure", {}, el("img", { src: photo.url, alt: `Menu page ${index + 1}` }), remove);
     }),
   );
-  $("go").disabled = photos.length === 0 || !settings().apiKey;
+  $("go").disabled = photos.length === 0 || !canScan();
   $("camera-text").textContent = photos.length ? "Add a page" : "Take photo";
   $("camera-label").classList.toggle("disabled", photos.length >= MAX_PHOTOS);
 }
 
-// Phone photos are 3–6 MB. Shrink to MAX_EDGE px JPEG before upload.
+// Phone photos are 3–6 MB. Shrink to the largest edge in PHOTO_EDGES that fits PHOTO_BUDGET.
 async function shrink(file) {
   const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
-  const scale = Math.min(1, MAX_EDGE / Math.max(bitmap.width, bitmap.height));
-  const canvas = el("canvas", {
-    width: Math.round(bitmap.width * scale),
-    height: Math.round(bitmap.height * scale),
-  });
-  canvas.getContext("2d").drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-  bitmap.close();
-  return new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.85));
+  try {
+    let blob;
+    for (const edge of PHOTO_EDGES) {
+      const scale = Math.min(1, edge / Math.max(bitmap.width, bitmap.height));
+      const canvas = el("canvas", {
+        width: Math.round(bitmap.width * scale),
+        height: Math.round(bitmap.height * scale),
+      });
+      canvas.getContext("2d").drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+      blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.8));
+      if (blob.size <= PHOTO_BUDGET) break;
+    }
+    return blob;
+  } finally {
+    bitmap.close();
+  }
 }
 
 async function addFiles(fileList) {
@@ -636,7 +768,7 @@ function toBase64(blob) {
 $("go").addEventListener("click", async () => {
   const today = readToday();
   save(KEYS.today, today);
-  const { apiKey, model } = settings();
+  const { apiKey, invite, model } = settings();
 
   showView("loading");
   const started = Date.now();
@@ -650,8 +782,9 @@ $("go").addEventListener("click", async () => {
     const images = await Promise.all(
       photos.map(async (photo) => ({ mediaType: "image/jpeg", data: await toBase64(photo.blob) })),
     );
-    const profile = { ...loadProfile(), orders: orders() };
-    const body = await scanMenu({ apiKey, images, profile, today, model });
+    const saved = loadProfile();
+    const profile = { ...saved, favorites: currentFavorites(saved.favorites, saved.ratings), orders: orders() };
+    const body = await scanMenu({ apiKey, invite, images, profile, today, model });
     recordSpend(body.usage);
     const result = {
       ...body,
@@ -726,11 +859,11 @@ function sortItems(items) {
     return (a.price - b.price) * direction;
   };
   const order = {
-    match: (a, b) => b.score - a.score,
     "price-asc": byPrice(1),
     "price-desc": byPrice(-1),
     menu: () => 0,
   };
+  if (filters.sort === "match") return rankItems(items);
   return [...items].sort(order[filters.sort]);
 }
 
@@ -750,13 +883,10 @@ function drawResults() {
   }
   const inCourse = visible.filter((item) => filters.course === "all" || item.tags.includes(filters.course));
 
-  // Top picks: Claude's picks that still pass, then the next best by score, up to 3.
-  const byId = new Map(inCourse.map((item) => [item.id, item]));
-  const top = current.top_pick_ids.map((id) => byId.get(id)).filter(Boolean);
-  for (const item of [...inCourse].sort((a, b) => b.score - a.score)) {
-    if (top.length >= 3) break;
-    if (!top.includes(item) && item.score >= 50) top.push(item);
-  }
+  // Top picks: the 3 best scores that pass the filters, best first.
+  const top = rankItems(inCourse)
+    .filter((item) => item.score >= 50)
+    .slice(0, 3);
 
   $("r-top").replaceChildren(...(top.length ? top.map((item) => dishCard(item, true, { ask: activeAsk(item, rules) })) : [emptyNote()]));
   $("r-all").replaceChildren(

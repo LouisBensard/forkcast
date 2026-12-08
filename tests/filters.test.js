@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { activeAsk, hiddenReason, matches } from "../site/filters.js";
+import { activeAsk, hiddenReason, matches, rankItems } from "../site/filters.js";
 
 function dish(overrides) {
   return {
@@ -65,4 +65,22 @@ test("terms match tags, group words and plural ingredient words", () => {
 test("olives do not match olive oil", () => {
   assert.ok(!matches(dish({ ingredients: ["sea bass", "olive oil"] }), "olives"));
   assert.ok(matches(dish({ ingredients: ["olive oil", "kalamata olives"] }), "olives"));
+});
+
+test("dishes rank by score, highest first, whatever the menu order", () => {
+  const items = [
+    { id: "1", score: 78, standout: false },
+    { id: "2", score: 92, standout: false },
+    { id: "3", score: 85, standout: false },
+  ];
+  assert.deepEqual(rankItems(items).map((item) => item.id), ["2", "3", "1"]);
+});
+
+test("on equal scores, a 'Don't miss' dish goes first, then menu order", () => {
+  const items = [
+    { id: "1", score: 80, standout: false },
+    { id: "2", score: 80, standout: false },
+    { id: "3", score: 80, standout: true },
+  ];
+  assert.deepEqual(rankItems(items).map((item) => item.id), ["3", "1", "2"]);
 });

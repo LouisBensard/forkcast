@@ -172,10 +172,27 @@ test("schema asks for a modification on every dish, and the prompt explains it",
 test("sample menu fits the schema", () => {
   const itemKeys = RESULT_SCHEMA.properties.items.items.required;
   for (const key of RESULT_SCHEMA.required) assert.ok(key in SAMPLE, key);
-  const ids = new Set(SAMPLE.items.map((item) => item.id));
-  for (const id of SAMPLE.top_pick_ids) assert.ok(ids.has(id), id);
   for (const item of SAMPLE.items) {
     assert.deepEqual(Object.keys(item).sort(), [...itemKeys].sort());
     for (const tag of item.tags) assert.ok(TAGS.includes(tag), tag);
   }
+});
+
+test("scanMenu without a key sends the invite code and photos to the Forkcast server, no key", async () => {
+  const { fetchFn, calls } = fakeFetch(200, apiMessage());
+  const result = await scanMenu({ invite: "anna-7f3k", images: IMAGES, profile: PROFILE, today: TODAY, fetchFn });
+  const { init } = calls[0];
+  const sent = JSON.parse(init.body);
+  assert.equal(sent.invite, "anna-7f3k");
+  assert.deepEqual(sent.images, IMAGES);
+  assert.equal(init.headers["x-api-key"], undefined);
+  assert.equal(result.items.length, SAMPLE.items.length);
+});
+
+test("scanMenu shows the Forkcast server's own error text", async () => {
+  const { fetchFn } = fakeFetch(401, { error: { type: "forkcast", message: "This invite code does not work." } });
+  await assert.rejects(
+    scanMenu({ invite: "nope", images: IMAGES, profile: PROFILE, today: TODAY, fetchFn }),
+    (error) => error.message === "This invite code does not work.",
+  );
 });

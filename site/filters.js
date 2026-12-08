@@ -44,3 +44,8 @@ export function activeAsk(item, { hardNo = [], avoid = [] }) {
   const active = [...hardNo, ...avoid].some((term) => removable(item, term));
   return active ? item.modification.ask : null;
 }
+
+// Best match first: highest score, then a "Don't miss" dish, then menu order (the sort is stable).
+export function rankItems(items) {
+  return [...items].sort((a, b) => b.score - a.score || b.standout - a.standout);
+}

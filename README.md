@@ -4,15 +4,19 @@ Snap a restaurant menu. Get what to order, ranked for your taste.
 
 1. **Swipe 30 dishes.** Right if you would order it, left if not, up if you love it, down if it's
    just OK, or "never tried". **Yes, but…** likes a dish without some of its parts (pizza, no
-   cheese). Each card is picked from a pool of 60 to cover the taste items you have not rated yet,
-   so 30 cards cover all 52 items. Forkcast turns the swipes into 0–5 ratings for proteins, dishes,
+   cheese). The first 8 cards are everyday dishes. After that, each card comes from a pool of 60
+   and tests what the game is least sure about: taste items not seen yet, or items with mixed
+   votes. Adventurous dishes (kimchi stew, tartare) come only if you like less common food, and
+   less after each "never tried". Forkcast turns the swipes into 0–5 ratings for proteins, dishes,
    five kinds of dessert, cuisines and flavors, and puts what you left out (cheese) on your
    "never put this on my plate" list. Then it shows it all so you can fix anything and add
    allergies. Claude also gets the dishes by name ("likes pizza margherita, without cheese").
+   **This or that?** When two of your top items tie (chicken 5, beef 5), at most 6 quick questions
+   put them in order. Claude gets "Proteins: chicken > beef" and breaks close calls with it.
 2. **Snap the menu.** Up to 4 photos (one per page). Optional: a max price per dish, things to
    avoid today, and your mood ("something light").
-3. **Get the ranking.** Claude reads every dish and scores it for you. You get your top picks,
-   the dishes you must not miss, and the whole menu ranked. "Sort & filter" is closed by default
+3. **Get the ranking.** Claude reads every dish and scores it for you. Top picks are the 3 best
+   scores, highest first, and the whole menu is ranked the same way. "Sort & filter" is closed by default
    and shows what is active in one line. Change the sort, budget, course or today's exclusions and
    the list updates at once, with no new API call. Hidden dishes go to "Filtered out" with the
    reason, so you never miss one by surprise.
@@ -30,22 +34,43 @@ npm start     # serves site/ at http://localhost:8000 (python3 http.server)
 npm test      # unit tests, Node's built-in runner, no dependencies
 ```
 
-Open the app, set your taste, then add your Anthropic API key in Settings (the gear icon).
+Open the app, set your taste, then add your Anthropic API key or an invite code in Settings (the
+gear icon).
 No key yet? Tap **Try a sample menu**: it shows a sample Italian menu, with no API call.
 
 **On your phone:** connect the phone to the same Wi-Fi as the Mac and open
 `http://<mac-ip>:8000`. Get the IP with `ipconfig getifaddr en0`. In Safari, use
 Share → Add to Home Screen for a full-screen app.
 
-## Your API key
+## API key or invite code
 
-Forkcast has no server. The phone calls the Anthropic API directly with your own key.
+There are two ways to scan:
 
-- The key is stored in `localStorage`, in this browser on this phone only. It is sent only to
-  `api.anthropic.com`. It is never in the repo.
-- The page loads no third-party scripts, so no outside code runs next to the key.
-- Each person who opens the site needs their own key. Nobody can use yours.
-- Set a monthly spend limit on the key at platform.claude.com, in case the phone is lost.
+- **Your own key.** The phone calls the Anthropic API directly. The key is stored in
+  `localStorage`, in this browser on this phone only, and is sent only to `api.anthropic.com`. The
+  page loads no third-party scripts, so no outside code runs next to the key.
+- **An invite code.** The phone sends the photos and the code to the Forkcast server, a Vercel
+  Function ([api/scan.js](api/scan.js), logic in [server/proxy.js](server/proxy.js)). The server
+  checks the code, builds the Claude request itself (fixed prompt, known models only) and calls
+  Anthropic with the owner's key. The key is a Vercel environment variable: it never reaches a
+  phone and is never in the repo. Only the live site may call the server (CORS).
+
+The invite field shows in Settings once `PROXY_URL` in [site/claude.js](site/claude.js) is set.
+Always set a monthly spend limit at platform.claude.com: it is the hard cap if a code leaks.
+
+### Set up the Forkcast server on Vercel (free Hobby plan)
+
+1. Sign up at vercel.com with GitHub, on the Hobby plan.
+2. Add New → Project → import the `forkcast` repo. Framework preset: Other. No build command.
+3. Before you deploy, add these environment variables:
+   - `ANTHROPIC_API_KEY`: the key. Mark it **Sensitive**.
+   - `INVITE_CODES`: the codes, comma-separated, for example `anna-7f3k,ben-q9x2`.
+4. Deploy. The server is at `https://<project>.vercel.app/api/scan`. Put that URL in `PROXY_URL`.
+5. To add or remove a code, change `INVITE_CODES` and redeploy.
+
+Vercel takes at most 4.5 MB per request. The phone shrinks each photo to fit 750 KB (2048 px, or
+smaller when needed), so 4 photos stay near 4 MB once encoded. The function may run 60 s
+([vercel.json](vercel.json)). The Hobby plan is for non-commercial use.
 
 ## Which model, and what it costs
 
@@ -55,8 +80,8 @@ writes a line for every dish. So each dish carries only what the app shows or fi
 printed description, no menu section), the reason is at most 12 words, and thinking is off where
 the model allows it. Effort is always `low`.
 
-Estimates for a typical scan, not measured yet. Each photo is shrunk to 2048 px on the phone,
-about 4k input tokens per page. Each dish is about 70 output tokens.
+Estimates for a typical scan, not measured yet. Each photo is shrunk to at most 2048 px on the
+phone, about 4k input tokens per page. Each dish is about 70 output tokens.
 
 | Model | Price (in / out per 1M tokens) | Thinking | 1 page, ~30 dishes | 20 scans a month |
 |---|---|---|---|---|
@@ -83,6 +108,8 @@ fallback.
 phone browser  ──photos + taste profile + your key──▶  api.anthropic.com/v1/messages
       ▲                                                          │  (vision + JSON schema)
       └────────── every dish: price, tags, score, reason ◀───────┘
+
+phone browser  ──photos + profile + invite code──▶  Vercel /api/scan  ──+ owner's key──▶  Anthropic
 ```
 
 - [site/claude.js](site/claude.js): the prompt, the JSON schema, the request and the cost
@@ -93,10 +120,12 @@ phone browser  ──photos + taste profile + your key──▶  api.anthropic.c
 - [site/filters.js](site/filters.js): which dishes to hide (hard no's, today's exclusions, budget),
   and when to show "ask for it without" instead.
 - [site/dishes.js](site/dishes.js) and [site/taste.js](site/taste.js): the 60 swipe dishes, each
-  tagged with the taste items it stands for and the parts you may leave out. The next card is the
-  one that covers the most taste items not seen yet. A taste item's rating is the average of the
+  tagged with the taste items it stands for, the parts you may leave out and how familiar it is.
+  The next card is the one the game learns the most from (see `nextDish`). A taste item's rating
+  is the average of the
   votes on its dishes (love 5, like 4, meh 3, nope 1); "without cheese" counts as a 1 for cheesy.
-  Items no swiped dish carries stay at 3.
+  Items no swiped dish carries stay at 3. `favoriteCandidates` and the sorter order tied top items
+  with the fewest "This or that?" questions.
 - [site/dish-photos.json](site/dish-photos.json): one photo per dish, the lead image of its
   Wikipedia article, free licenses only, with the author and license shown on each card.
   [scripts/dish-photos.mjs](scripts/dish-photos.mjs) rebuilds it: run
@@ -104,8 +133,9 @@ phone browser  ──photos + taste profile + your key──▶  api.anthropic.c
 - [site/app.js](site/app.js): the screens (taste, settings, scan, loading, results) and the
   filters. The taste profile, settings, last result, orders and spend total live in
   `localStorage`. Photos are shrunk on the phone before upload.
-- [tests/](tests/): prompt, request, headers, error, schema, cost, filter, learning and deck tests,
-  with a fake `fetch`.
+- [server/proxy.js](server/proxy.js): the invite-code server (see above).
+- [tests/](tests/): prompt, request, headers, error, schema, cost, filter, ranking, learning, deck,
+  favorites and server tests, with a fake `fetch`.
 
 ## Deploy
 
@@ -113,5 +143,5 @@ Live at **https://louisbensard.com/forkcast/**.
 
 [.github/workflows/pages.yml](.github/workflows/pages.yml) runs the tests and publishes `site/` to
 GitHub Pages on every push to `main`. It stamps the commit id into asset URLs (`?v=__V__`), so
-phones never mix cached old files with new ones. The repo is public and holds no secrets: each
-user's key stays on their own phone.
+phones never mix cached old files with new ones. The repo is public and holds no secrets: a user's
+own key stays on their phone, and the owner's key stays in Vercel.
