@@ -83,12 +83,21 @@ const el = (tag, props = {}, ...children) => {
 };
 
 function showView(name) {
+  document.activeElement?.blur(); // close the keyboard before its field disappears
   for (const view of document.querySelectorAll(".view")) view.hidden = view.id !== `view-${name}`;
   $("edit-taste").hidden = name === "profile" || !load(KEYS.profile);
   $("open-settings").hidden = name === "settings";
   document.body.dataset.view = name;
-  window.scrollTo(0, 0);
+  $(`view-${name}`).scrollTop = 0;
 }
+
+// iOS moves the page up for the keyboard and can leave it there. The page never scrolls (see
+// styles.css), so put it back once no field has the focus.
+document.addEventListener("focusout", () => {
+  setTimeout(() => {
+    if (!document.activeElement?.matches("input, textarea, select")) window.scrollTo(0, 0);
+  }, 100);
+});
 
 function defaultProfile() {
   return { diet: "none", hard_no: [], ratings: neutralRatings(), notes: "" };

@@ -27,9 +27,17 @@
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 
-html { -webkit-text-size-adjust: 100%; }
+html { height: 100%; overflow: hidden; -webkit-text-size-adjust: 100%; }
 
+/* The page itself never scrolls: each .view scrolls between the top bar and the bottom button.
+   With page scroll, iOS 26 can keep the keyboard's offset after it closes, and then every fixed
+   element sits too high. So nothing here is position: fixed. */
 body {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  overflow: hidden;
   margin: 0;
   background: var(--bg);
   color: var(--ink);
@@ -41,16 +49,11 @@ button, input, select, textarea { font: inherit; color: inherit; }
 
 /* ---------- layout ---------- */
 .topbar {
-  position: sticky;
-  top: 0;
-  z-index: 10;
+  flex: none;
   display: flex;
   align-items: center;
   justify-content: space-between;
   padding: calc(env(safe-area-inset-top) + 10px) 16px 10px;
-  background: color-mix(in srgb, var(--bg) 88%, transparent);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
 }
 
 .brand {
@@ -70,10 +73,13 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .ghost.icon { width: 44px; padding: 0; }
 .ghost.icon svg { width: 20px; height: 20px; }
 
+/* Keep .view unpositioned: .sticky-cta and .sheet inside it are placed against the body. */
 .view {
-  max-width: 560px;
-  margin: 0 auto;
-  padding: 8px 16px calc(110px + env(safe-area-inset-bottom));
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 8px max(16px, calc((100% - 528px) / 2)) calc(110px + env(safe-area-inset-bottom));
 }
 
 h1 { font-size: 1.75rem; line-height: 1.15; letter-spacing: -0.02em; margin: 12px 0 6px; }
@@ -129,7 +135,7 @@ h2 { font-size: 1rem; margin: 0 0 10px; }
 label.disabled { opacity: 0.4; pointer-events: none; }
 
 .sticky-cta {
-  position: fixed;
+  position: absolute;
   left: 0;
   right: 0;
   bottom: 0;
@@ -433,7 +439,7 @@ input:focus-visible, textarea:focus-visible, select:focus-visible, button:focus-
 .view.swipe {
   display: flex;
   flex-direction: column;
-  height: calc(100dvh - 66px - env(safe-area-inset-top));
+  overflow: visible; /* cards fly off the screen; the body clips them */
   padding-bottom: calc(14px + env(safe-area-inset-bottom));
 }
 .swipe-top { display: flex; justify-content: space-between; align-items: center; min-height: 36px; }
@@ -523,7 +529,7 @@ input:focus-visible, textarea:focus-visible, select:focus-visible, button:focus-
 
 /* "Yes, but…" sheet */
 .sheet {
-  position: fixed;
+  position: absolute;
   left: 0;
   right: 0;
   bottom: 0;
