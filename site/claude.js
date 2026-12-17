@@ -4,8 +4,8 @@
 // owner's key.
 
 export const API_URL = "https://api.anthropic.com/v1/messages";
-// The Forkcast server on Vercel. Empty until it is deployed: then the app hides the invite code.
-export const PROXY_URL = "";
+// The Forkcast server on Vercel. When empty, the app hides the invite code.
+export const PROXY_URL = "https://forkcast-sigma-eight.vercel.app/api/scan";
 export const API_VERSION = "2026-10-21";
 export const FALLBACK_BETA = "server-side-fallback-2026-07-01";
 
